@@ -339,7 +339,8 @@
 		justify-content: center;
 		padding: 0;
 		border: 0;
-		background: rgba(0, 0, 0, 0.15);
+		// Enough contrast on a white image
+		background: rgba(0, 0, 0, 0.6);
 		transition: all 0.1s;
 		cursor: pointer;
 		pointer-events: auto;
@@ -347,7 +348,6 @@
 		contain: content;
 
 		&:hover {
-			background-color: rgba(0, 0, 0, 0.2);
 			opacity: 1;
 		}
 
@@ -381,7 +381,7 @@
 	height: 46px;
 	padding: 0 12px;
 	border-radius: 0 0 0 3px;
-	background: rgba(0, 0, 0, 0.15);
+	background: rgba(0, 0, 0, 0.6);
 
 	button,
 	a {
@@ -404,7 +404,7 @@
 	height: 46px;
 	padding: 0 16px;
 	border-radius: 0 0 3px 0;
-	background: rgba(0, 0, 0, 0.15);
+	background: rgba(0, 0, 0, 0.6);
 	color: rgba(255, 255, 255, 0.9);
 	line-height: 1;
 }

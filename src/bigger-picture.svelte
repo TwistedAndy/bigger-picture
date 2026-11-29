@@ -917,8 +917,11 @@
 			</div>
 			{#if activeItem.caption}
 				<!-- A footer or attached caption takes its own space below the item. An attached one moves up to the item -->
+				<!-- A Tab stop, so the keys scroll a long caption -->
+				<!-- svelte-ignore a11y-no-noninteractive-tabindex -->
 				<div
 					class="bp-caption"
+					tabindex="0"
 					class:bp-footer={opts.captionPosition === 'footer'}
 					class:bp-attached={opts.captionPosition === 'attached'}
 					style:transform={opts.captionPosition === 'attached' ? `translateY(${(activeDimensions[1] - containerHeight) / 2}px)` : null}
@@ -940,8 +943,8 @@
 			</div>
 
 			{#if items.length > 1}
-				<!-- Counter -->
-				<div class="bp-count">
+				<!-- Counter, screen readers read each change -->
+				<div class="bp-count" aria-live="polite">
 					{position + 1} / {items.length}
 				</div>
 				<!-- Forward / back buttons -->

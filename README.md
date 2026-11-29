@@ -23,7 +23,7 @@
 - **Responsive images** - Pass a `srcset` and the right file loads as you zoom.
 - **Lightweight and fast** - 12 kB gzipped, smooth even with huge images.
 - **Flexible** - Full screen, inline or in the browser's top layer, with built-in thumbnails, captions and an easy API.
-- **Accessible** - Alt text, captions, subtitles, keyboard navigation, focus management and `prefers-reduced-motion`.
+- **Accessible** - Built for [WCAG 2.1 Level AA](#accessibility): keyboard navigation, focus management, screen reader names and states, contrast and `prefers-reduced-motion`.
 
 ## Install
 
@@ -719,7 +719,7 @@ The largest height of the item in pixels, such as `600` or `"600px"`. Not needed
 
 `string`
 
-Alternative text of the image. Iframes use it as their `title`, and video and audio players as their `aria-label`. It defaults to the `alt` of the thumbnail image.
+Alternative text of the image. Iframes use it as their `title`, and video and audio players as their `aria-label`. It defaults to the `alt` of the thumbnail image. An iframe with no alt text gets the host of its link as its `title`.
 
 ### caption
 
@@ -808,7 +808,7 @@ bp.open({
 | <kbd>+</kbd> <kbd>-</kbd>     | Zoom an image in and out                         |
 | <kbd>Space</kbd>              | Zoom an image, play or pause a video or audio    |
 | Arrow keys while zoomed       | Move the zoomed image                            |
-| <kbd>Tab</kbd>                | Moves focus between the gallery controls only    |
+| <kbd>Tab</kbd>                | Moves focus between the caption and the controls |
 | Click or tap an image         | Zoom in to full size, click again to zoom out    |
 | Mouse wheel, pinch            | Zoom in and out around the pointer               |
 | Drag                          | Move a zoomed image                              |
@@ -818,6 +818,18 @@ bp.open({
 The gallery takes the focus when it opens and gives it back to the element that had it on close. A focused button or player keeps its own <kbd>Space</kbd> action. Inline galleries handle the mouse and touch, but leave the keyboard to the page. A vertical swipe on an inline gallery scrolls the page.
 
 Keys with <kbd>Alt</kbd>, <kbd>Ctrl</kbd> or <kbd>Cmd</kbd> stay with the browser, such as <kbd>Alt</kbd>+<kbd>←</kbd> for back and <kbd>Ctrl</kbd>+<kbd>+</kbd> for the page zoom. In a text field of an HTML item, <kbd>←</kbd> and <kbd>→</kbd> move the caret. The page doesn't get the keys that the gallery uses, and a gallery opened over another one gets them alone. After a click in an iframe item, the keys go to the page in the iframe until the focus leaves it.
+
+## Accessibility
+
+The gallery is built for WCAG 2.1 Level AA.
+
+- **Dialog** - A full screen gallery is a modal dialog with a label. It takes the focus on open, keeps <kbd>Tab</kbd> inside, and gives the focus back on close.
+- **Keyboard** - All functions work from the [keyboard](#keyboard-mouse-and-touch), also the zoom, the thumbnails and the scroll of a long caption.
+- **Names and states** - The controls and the thumbnails have [labels](#labels). The active thumbnail has `aria-current`, and screen readers read the counter after each change of the item.
+- **Contrast** - The controls and the caption keep a contrast of 4.5:1 for text and 3:1 for icons on any image.
+- **Motion** - The animations stop when the visitor prefers reduced motion.
+
+The content comes from your page. For a compliant page, give each item its [`alt`](#alt) text, add subtitle [`tracks`](#tracks) to videos, and keep enough contrast in your own styles for the gallery.
 
 ## Page scroll
 

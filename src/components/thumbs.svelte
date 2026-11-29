@@ -144,6 +144,7 @@
 					title={captions[item.i] || null}
 					aria-label={item.alt || captions[item.i] || `${label} ${item.i + 1}`}
 					data-type={item.thumb ? null : item.type}
+					aria-current={item.i === position}
 					class:active={item.i === position}
 					on:focus={(e) => scrollToButton(e.target)}
 					on:click={() => !hasDragged && setPosition(item.i)}

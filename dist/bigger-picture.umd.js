@@ -567,6 +567,7 @@
 		let button_title_value;
 		let button_aria_label_value;
 		let button_data_type_value;
+		let button_aria_current_value;
 		let mounted;
 		let dispose;
 
@@ -585,6 +586,7 @@
 				attr(button, "title", button_title_value = /*captions*/ ctx[7][/*item*/ ctx[23].i] || null);
 				attr(button, "aria-label", button_aria_label_value = /*item*/ ctx[23].alt || /*captions*/ ctx[7][/*item*/ ctx[23].i] || `${/*label*/ ctx[3]} ${/*item*/ ctx[23].i + 1}`);
 				attr(button, "data-type", button_data_type_value = /*item*/ ctx[23].thumb ? null : /*item*/ ctx[23].type);
+				attr(button, "aria-current", button_aria_current_value = /*item*/ ctx[23].i === /*position*/ ctx[1]);
 				toggle_class(button, "active", /*item*/ ctx[23].i === /*position*/ ctx[1]);
 			},
 			m(target, anchor) {
@@ -617,6 +619,10 @@
 
 				if (dirty & /*items*/ 1 && button_data_type_value !== (button_data_type_value = /*item*/ ctx[23].thumb ? null : /*item*/ ctx[23].type)) {
 					attr(button, "data-type", button_data_type_value);
+				}
+
+				if (dirty & /*items, position*/ 3 && button_aria_current_value !== (button_aria_current_value = /*item*/ ctx[23].i === /*position*/ ctx[1])) {
+					attr(button, "aria-current", button_aria_current_value);
 				}
 
 				if (dirty & /*items, position*/ 3) {
@@ -1928,9 +1934,11 @@
 				}
 			: { allow: 'autoplay; fullscreen' });
 
-			// The alt text names the player or the frame for screen readers
-			if (alt) {
-				media.setAttribute(sources ? 'aria-label' : 'title', alt);
+			// The alt text names the player or the frame for screen readers, a frame with none takes its host
+			if (sources) {
+				alt && media.setAttribute('aria-label', alt);
+			} else {
+				media.title = alt || new URL(link, location).host;
 			}
 
 			addAttributes(media, activeItem.attr);
@@ -2365,6 +2373,7 @@
 			c() {
 				div = element("div");
 				attr(div, "class", "bp-caption");
+				attr(div, "tabindex", "0");
 				toggle_class(div, "bp-footer", /*opts*/ ctx[9].captionPosition === 'footer');
 				toggle_class(div, "bp-attached", /*opts*/ ctx[9].captionPosition === 'attached');
 
@@ -2400,7 +2409,7 @@
 		};
 	}
 
-	// (890:97) {#if activeItem.download}
+	// (891:97) {#if activeItem.download}
 	function create_if_block_3(ctx) {
 		let a;
 		let a_href_value;
@@ -2439,7 +2448,7 @@
 		};
 	}
 
-	// (890:546) {#if items.length > 1}
+	// (891:546) {#if items.length > 1}
 	function create_if_block_2(ctx) {
 		let div;
 		let t0_value = /*position*/ ctx[6] + 1 + "";
@@ -2461,6 +2470,7 @@
 				button0 = element("button");
 				button1 = element("button");
 				attr(div, "class", "bp-count");
+				attr(div, "aria-live", "polite");
 				attr(button0, "type", "button");
 				attr(button0, "class", "bp-prev");
 				attr(button1, "type", "button");
@@ -2502,7 +2512,7 @@
 		};
 	}
 
-	// (900:25) {#if opts.thumbs && items.length > 1}
+	// (901:25) {#if opts.thumbs && items.length > 1}
 	function create_if_block_1(ctx) {
 		let thumbs;
 		let current;

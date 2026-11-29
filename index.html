@@ -59,7 +59,7 @@
 				<li class="item"><h3>Smooth</h3><p class="text">Zooms out of the thumbnail and back into it, keeping its crop.</p></li>
 				<li class="item"><h3>Everything</h3><p class="text">Images, video, audio, YouTube, Vimeo, SoundCloud, PDF, iframes and HTML.</p></li>
 				<li class="item"><h3>Zoom</h3><p class="text">Click, wheel and pinch zoom up to native resolution with srcset.</p></li>
-				<li class="item"><h3>Accessible</h3><p class="text">Keyboard navigation, focus trap, alt text, captions, reduced motion.</p></li>
+				<li class="item"><h3>Accessible</h3><p class="text">Built for WCAG 2.1 AA: keyboard, focus trap, screen readers, contrast, reduced motion.</p></li>
 			</ul>
 		</div>
 	</section>
@@ -885,7 +885,7 @@ closeButton.onclick = () =&gt; bp.close()</code></pre></div>
 .is_light .bp-next,
 .is_light .bp-actions,
 .is_light .bp-count {
-  background-color: rgba(20, 24, 33, 0.55);
+  background-color: rgba(20, 24, 33, 0.65);
 }</code></pre></div>
 	<p>Useful classes: <code>.bp-wrap</code> (container), <code>.bp-overlay</code>, <code>.bp-caption</code>, <code>.bp-controls</code>, <code>.bp-thumbs</code>. State classes on the container: <code>.bp-zoomed</code>, <code>.bp-inline</code>, <code>.bp-small</code>, <code>.bp-closing</code>. The caption has <code>.bp-footer</code> or <code>.bp-attached</code> for those <code>captionPosition</code> values. Animations are disabled when the visitor prefers reduced motion.</p>
 	<p>While open, the gallery adds <code>.bp-lock</code> to <code>&lt;html&gt;</code> to stop the page scroll, and pads it for the hidden scrollbar. Full-width <code>position: fixed</code> elements still move by the scrollbar width; <code>html { scrollbar-gutter: stable; }</code> in your CSS keeps them in place, and the gallery then skips the padding.</p>

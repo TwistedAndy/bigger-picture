@@ -43,9 +43,11 @@
 		};
 
 		addAttributes(media, sources ? { controls: true, autoplay: true, playsinline: true, tabindex: '0' } : { allow: 'autoplay; fullscreen' });
-		// The alt text names the player or the frame for screen readers
-		if (alt) {
-			media.setAttribute(sources ? 'aria-label' : 'title', alt);
+		// The alt text names the player or the frame for screen readers, a frame with none takes its host
+		if (sources) {
+			alt && media.setAttribute('aria-label', alt);
+		} else {
+			media.title = alt || new URL(link, location).host;
 		}
 		addAttributes(media, activeItem.attr);
 

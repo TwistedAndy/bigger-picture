@@ -1177,6 +1177,14 @@ const groups = [
 			await wait(100);
 			const value = await page.evaluate(() => ({ top: t.$('.bp-caption').scrollTop, inside: t.$('.bp-caption').getBoundingClientRect().bottom <= innerHeight, count: t.count(), zoomed: !!t.$('.bp-zoomed') }));
 			check('a long caption scrolls with the wheel, and the item stays', value.top > 0 && value.inside && value.count === '1 / 2' && !value.zoomed, show(value));
+
+			// The keyboard scrolls the caption
+			await page.evaluate(() => t.$('.bp-wrap').focus());
+			await page.keyboard.press('Tab');
+			await page.keyboard.press('ArrowDown');
+			await wait(300);
+			const keys = await page.evaluate(() => ({ focus: document.activeElement.className, top: t.$('.bp-caption').scrollTop }));
+			check('a long caption takes the focus and scrolls with the keyboard', keys.focus === 'bp-caption' && keys.top > value.top, show({ ...keys, before: value.top }));
 		}
 
 		// The controls: labels, the download link, the caption, and buttons in a form
@@ -1184,11 +1192,12 @@ const groups = [
 			await page.evaluate(() => t.grid([{ w: 3000, h: 2000, caption: 'A <b>caption</b>', data: { link: '/img/dl/1000x667.png 1000w, /img/dl/3000x2000.png 3000w' } }, { w: 1500, h: 1000, data: { download: 'false' } }]));
 			const value = await page.evaluate(async () => {
 				await t.open({ download: true, labels: { next: 'Forward', close: 'Shut' } });
-				const first = { next: t.$('.bp-next').getAttribute('aria-label'), close: t.$('.bp-x').title, download: t.$('.bp-dl')?.getAttribute('href'), caption: t.$('.bp-caption')?.innerHTML.trim() };
+				const first = { live: t.$('.bp-count').getAttribute('aria-live'), next: t.$('.bp-next').getAttribute('aria-label'), close: t.$('.bp-x').title, download: t.$('.bp-dl')?.getAttribute('href'), caption: t.$('.bp-caption')?.innerHTML.trim() };
 				window.bp.next();
 				await t.idle();
 				return { first, second: { download: !!t.$('.bp-dl'), caption: !!t.$('.bp-caption') } };
 			});
+			check('the counter is a live region, a screen reader reads the new position', value.first.live === 'polite', show(value.first));
 			check('labels: the controls get the texts', value.first.next === 'Forward' && value.first.close === 'Shut', show(value.first));
 			check('download: the link gives the largest image of the srcset', value.first.download === '/img/dl/3000x2000.png', show(value.first));
 			check('download: data-download="false" hides the link of an item', !value.second.download, show(value.second));
@@ -1362,6 +1371,8 @@ const groups = [
 		await idle();
 		const click = await strip();
 		check('thumbs: a click on a thumbnail shows its item and marks it active', click.count === '4 / 30' && click.active === 3, show(click));
+		const current = await page.evaluate(() => t.$$('.bp-thumbs button').flatMap((button, index) => (button.getAttribute('aria-current') === 'true' ? index : [])));
+		check('thumbs: only the active thumbnail has aria-current', show(current) === show([3]), show(current));
 
 		await page.evaluate(() => window.bp.setPosition(29));
 		await wait(50);
@@ -1597,7 +1608,7 @@ const groups = [
 				await t.wait(50);
 				await t.idle();
 				const slide = t.slide();
-				read[index] = { type: window.bp.items[index].type, iframe: t.$('iframe', slide)?.src, img: t.$('.bp-img img', slide)?.currentSrc, audio: !!t.$('audio source', slide), loader: t.$('.bp-load', slide)?.className ?? null, html: !!t.$('#field', slide) };
+				read[index] = { type: window.bp.items[index].type, iframe: t.$('iframe', slide)?.src, title: t.$('iframe', slide)?.title, img: t.$('.bp-img img', slide)?.currentSrc, audio: !!t.$('audio source', slide), loader: t.$('.bp-load', slide)?.className ?? null, html: !!t.$('#field', slide) };
 			}
 			const links = window.bp.items.slice(9).map((item) => item.type + ' ' + item.link),
 				sizes = window.bp.items.slice(9).map((item) => item.width + 'x' + item.height);
@@ -1618,6 +1629,7 @@ const groups = [
 		check('Vimeo: the player URL with the private hash', read[1].iframe === 'https://player.vimeo.com/video/123456?autoplay=1&playsinline=1&h=abcdef1234', read[1].iframe);
 		check('a comma in an image URL stays in the URL', (read[2].img || '').endsWith('/img/c/1000x500.png?x=1,2'), read[2].img);
 		check('a srcset with no space after the comma: the gallery picks a candidate', /\/img\/c\/1200x800\.png$/.test(read[3].img || ''), read[3].img);
+		check('an iframe with no alt text has the host of its link as its title', read[0].title === 'www.youtube.com' && read[5].title === new URL(base).host, show([read[0].title, read[5].title]));
 		check('HTML, iframe and audio items show their content', read[4].html && read[5].iframe === base + 'frame.html' && read[6].audio, show([read[4], read[5], read[6]]));
 		check('the loader of an iframe and an audio item fades out once they load', /bp-loaded/.test(read[5].loader ?? 'bp-loaded') && /bp-loaded/.test(read[6].loader ?? 'bp-loaded'), show([read[5].loader, read[6].loader]));
 		check('a data URL of an image is an image item', read[8].type === 'image' && read[8].img?.startsWith('data:image/svg'), show(read[8]));
