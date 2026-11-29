@@ -32,13 +32,13 @@ Load the minified build and the stylesheet from jsDelivr. The script exposes a g
 ```html
 <link
   rel="stylesheet"
-  href="https://cdn.jsdelivr.net/gh/TwistedAndy/bigger-picture@v1.4.5/dist/bigger-picture.css"
-  integrity="sha384-z1+jeM/roOhoBf8Yu+wmgOFrs/N8CWbgGLHJNf8nWR/CLWfrKNxXr1Ac7BlL4ffn"
+  href="https://cdn.jsdelivr.net/gh/TwistedAndy/bigger-picture@v1.4.6/dist/bigger-picture.css"
+  integrity="sha384-JQXj3dgnsW37zflI9ZWaqWtc6DhVDMdt5OpcCamdrHGNOGIbRbWHVWr7NqN9mGXG"
   crossorigin="anonymous"
 />
 <script
-  src="https://cdn.jsdelivr.net/gh/TwistedAndy/bigger-picture@v1.4.5/dist/bigger-picture.min.js"
-  integrity="sha384-ri8mr2vdSfP7wTr0L9BuH2SatJZRqgkvN7EnGVlviXDOlf+L0gl3G6XXayoTtpJP"
+  src="https://cdn.jsdelivr.net/gh/TwistedAndy/bigger-picture@v1.4.6/dist/bigger-picture.min.js"
+  integrity="sha384-thVTZMiKkxBczu6Ry7w++Ifv2auz4pC971pXIlqIzVDJYXRcsNRBwATD+uuRmjF+"
   crossorigin="anonymous"
 ></script>
 ```

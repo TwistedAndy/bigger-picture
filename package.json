@@ -1,6 +1,6 @@
 {
 	"name": "@twistedandy/bigger-picture",
-	"version": "1.4.5",
+	"version": "1.4.6",
 	"type": "module",
 	"exports": {
 		".": {
@@ -85,7 +85,24 @@
 		"embed",
 		"iframe",
 		"youtube",
-		"vimeo"
+		"vimeo",
+		"image-gallery",
+		"photo-gallery",
+		"image-viewer",
+		"image-zoom",
+		"popup",
+		"thumbnails",
+		"pinch",
+		"responsive",
+		"vanilla",
+		"javascript",
+		"lightweight",
+		"dependency-free",
+		"a11y",
+		"accessibility",
+		"wcag",
+		"photoswipe",
+		"svelte"
 	],
 	"scripts": {
 		"start": "run-p dev sass-watch serve",
