@@ -179,10 +179,6 @@ function toggle_class(element, name, toggle) {
 
 const dirty_components = [];
 
-let render_callbacks = [];
-
-const flush_callbacks = [];
-
 const resolved_promise = /* @__PURE__ */ Promise.resolve();
 
 let update_scheduled = false;
@@ -194,26 +190,6 @@ function schedule_update() {
 		resolved_promise.then(flush);
 	}
 }
-
-// flush() calls callbacks in this order:
-// 1. All beforeUpdate callbacks, in order: parents before children
-// 2. All bind:this callbacks, in reverse order: children before parents.
-// 3. All afterUpdate callbacks, in order: parents before children. EXCEPT
-//    for afterUpdates called during the initial onMount, which are called in
-//    reverse order: children before parents.
-// Since callbacks might update component values, which could trigger another
-// call to flush(), the following steps guard against this:
-// 1. During beforeUpdate, any updated components will be added to the
-//    dirty_components array and will cause a reentrant call to flush(). Because
-//    the flush index is kept outside the function, the reentrant call will pick
-//    up where the earlier call left off and go through all dirty components. The
-//    current_component value is saved and restored so that the reentrant call will
-//    not interfere with the "parent" flush() call.
-// 2. bind:this callbacks cannot trigger new flush() calls.
-// 3. During afterUpdate, any updated components will NOT have their afterUpdate
-//    callback called a second time; the seen_callbacks set, outside the flush()
-//    function, guarantees this behavior.
-const seen_callbacks = new Set();
 
 let flushidx = 0; // Do *not* move this inside the flush() function
 
@@ -249,21 +225,10 @@ function flush() {
 		// then, once components are updated, call
 		// afterUpdate functions. This may cause
 		// subsequent updates...
-		for (let i = 0; i < render_callbacks.length; i += 1) {
-			const callback = render_callbacks[i];
-			if (!seen_callbacks.has(callback)) {
-				// ...so guard against infinite loops
-				seen_callbacks.add(callback);
-				callback();
-			}
-		}
-		render_callbacks.length = 0;
+
 	} while (dirty_components.length);
-	while (flush_callbacks.length) {
-		flush_callbacks.pop()();
-	}
+
 	update_scheduled = false;
-	seen_callbacks.clear();
 
 }
 
@@ -279,32 +244,6 @@ function update($$) {
 	}
 }
 
-const outroing = new Set();
-
-/**
- * @type {Outro}
- */
-let outros;
-
-/**
- * @returns {void} */
-function group_outros() {
-	outros = {
-		r: 0,
-		c: [],
-		p: outros // parent group
-	};
-}
-
-/**
- * @returns {void} */
-function check_outros() {
-	if (!outros.r) {
-		run_all(outros.c);
-	}
-	outros = outros.p;
-}
-
 /**
  * @param {import('./private.js').Fragment} block
  * @param {0 | 1} [local]
@@ -312,7 +251,6 @@ function check_outros() {
  */
 function transition_in(block, local) {
 	if (block && block.i) {
-		outroing.delete(block);
 		block.i(local);
 	}
 }
@@ -326,19 +264,10 @@ function transition_in(block, local) {
  */
 function transition_out(block, local, detach, callback) {
 	if (block && block.o) {
-		if (outroing.has(block)) return;
-		outroing.add(block);
-		outros.c.push(() => {
-			outroing.delete(block);
-			if (callback) {
-				if (detach) block.d(1);
-				callback();
-			}
-		});
 		block.o(local);
-	} else if (callback) {
-		callback();
+		if (callback && detach) block.d(1);
 	}
+	if (callback) callback();
 }
 
 /** @typedef {1} INTRO */
@@ -863,8 +792,8 @@ function instance$4($$self, $$props, $$invalidate) {
 	$$self.$$set = $$props => {
 		if ('items' in $$props) $$invalidate(0, items = $$props.items);
 		if ('position' in $$props) $$invalidate(1, position = $$props.position);
-		if ('setPosition' in $$props) $$invalidate(2, setPosition = $$props.setPosition);
-		if ('label' in $$props) $$invalidate(3, label = $$props.label);
+		
+		
 	};
 
 	$$self.$$.update = () => {
@@ -1081,7 +1010,7 @@ function instance$3($$self, $$props, $$invalidate) {
 	const animationend_handler = e => $$invalidate(3, hidden = e.animationName === 'bp-fade-out');
 
 	$$self.$$set = $$props => {
-		if ('activeItem' in $$props) $$invalidate(0, activeItem = $$props.activeItem);
+		
 		if ('loaded' in $$props) $$invalidate(1, loaded = $$props.loaded);
 		if ('closing' in $$props) $$invalidate(2, closing = $$props.closing);
 	};
@@ -1107,24 +1036,24 @@ function create_if_block_1$1(ctx) {
 	return {
 		c() {
 			img = element("img");
-			attr(img, "sizes", img_sizes_value = /*activeItem*/ ctx[13].sizes || /*opts*/ ctx[14].sizes || `${Math.max(/*sizes*/ ctx[4], /*activeDimensions*/ ctx[1][0])}px`);
-			attr(img, "alt", /*activeItem*/ ctx[13].alt || '');
+			attr(img, "sizes", img_sizes_value = /*activeItem*/ ctx[12].sizes || /*opts*/ ctx[13].sizes || `${Math.max(/*sizes*/ ctx[4], /*activeDimensions*/ ctx[1][0])}px`);
+			attr(img, "alt", /*activeItem*/ ctx[12].alt || '');
 		},
 		m(target, anchor) {
 			insert(target, img, anchor);
 
 			if (!mounted) {
 				dispose = [
-					action_destroyer(addAttributes.call(null, img, /*activeItem*/ ctx[13].attr)),
-					listen(img, "load", /*load_handler*/ ctx[29]),
-					listen(img, "error", /*error_handler*/ ctx[30])
+					action_destroyer(addAttributes.call(null, img, /*activeItem*/ ctx[12].attr)),
+					listen(img, "load", /*load_handler*/ ctx[28]),
+					listen(img, "error", /*error_handler*/ ctx[29])
 				];
 
 				mounted = true;
 			}
 		},
 		p(ctx, dirty) {
-			if (dirty[0] & /*sizes, activeDimensions*/ 18 && img_sizes_value !== (img_sizes_value = /*activeItem*/ ctx[13].sizes || /*opts*/ ctx[14].sizes || `${Math.max(/*sizes*/ ctx[4], /*activeDimensions*/ ctx[1][0])}px`)) {
+			if (dirty[0] & /*sizes, activeDimensions*/ 18 && img_sizes_value !== (img_sizes_value = /*activeItem*/ ctx[12].sizes || /*opts*/ ctx[13].sizes || `${Math.max(/*sizes*/ ctx[4], /*activeDimensions*/ ctx[1][0])}px`)) {
 				attr(img, "sizes", img_sizes_value);
 			}
 		},
@@ -1139,14 +1068,14 @@ function create_if_block_1$1(ctx) {
 	};
 }
 
-// (388:10) {#if showLoader}
+// (376:10) {#if showLoader}
 function create_if_block$1(ctx) {
 	let loading;
 	let current;
 
 	loading = new Loading({
 			props: {
-				activeItem: /*activeItem*/ ctx[13],
+				activeItem: /*activeItem*/ ctx[12],
 				loaded: /*loaded*/ ctx[5],
 				closing: /*closing*/ ctx[2]
 			}
@@ -1185,7 +1114,7 @@ function create_fragment$2(ctx) {
 	let div1;
 	let div0;
 	let if_block0_anchor;
-	let style_transform = `translate3d(${/*translate*/ ctx[12][0]}px, ${/*translate*/ ctx[12][1]}px, 0) scale(${/*scale*/ ctx[3]})`;
+	let style_transform = `translate3d(${/*translate*/ ctx[11][0]}px, ${/*translate*/ ctx[11][1]}px, 0) scale(${/*scale*/ ctx[3]})`;
 	let current;
 	let mounted;
 	let dispose;
@@ -1203,16 +1132,16 @@ function create_fragment$2(ctx) {
 			set_style(div0, "width", /*activeDimensions*/ ctx[1][0] + "px");
 			set_style(div0, "height", /*activeDimensions*/ ctx[1][1] + "px");
 			toggle_class(div0, "bp-drag", /*pointerDown*/ ctx[9] || /*prevDiff*/ ctx[8]);
-			toggle_class(div0, "bp-canzoom", /*maxZoom*/ ctx[15] > 1 && /*activeDimensions*/ ctx[1][0] * /*scale*/ ctx[3] < /*naturalWidth*/ ctx[11]);
+			toggle_class(div0, "bp-canzoom", /*maxZoom*/ ctx[14] > 1 && /*activeDimensions*/ ctx[1][0] * /*scale*/ ctx[3] < /*naturalWidth*/ ctx[10]);
 
 			set_style(div0, "background-image", /*shown*/ ctx[7]
 			? null
-			: getThumbBackground(/*activeItem*/ ctx[13]));
+			: getThumbBackground(/*activeItem*/ ctx[12]));
 
 			set_style(div0, "transform", style_transform);
 			attr(div1, "class", "bp-img-wrap");
 			attr(div1, "role", "none");
-			toggle_class(div1, "bp-close", /*closingWhileZoomed*/ ctx[10]);
+			toggle_class(div1, "bp-close", /*closing*/ ctx[2] && /*opts*/ ctx[13].zoom);
 		},
 		m(target, anchor) {
 			insert(target, div1, anchor);
@@ -1224,13 +1153,13 @@ function create_fragment$2(ctx) {
 
 			if (!mounted) {
 				dispose = [
-					listen(window, "keydown", /*onKeydown*/ ctx[17], true),
-					action_destroyer(/*onMount*/ ctx[23].call(null, div0)),
-					listen(div1, "pointerdown", /*onPointerDown*/ ctx[18]),
-					listen(div1, "pointermove", /*onPointerMove*/ ctx[19]),
-					listen(div1, "pointerup", /*onPointerUp*/ ctx[21]),
-					listen(div1, "pointercancel", /*onPointerCancel*/ ctx[20]),
-					listen(div1, "click", /*onClick*/ ctx[22])
+					listen(window, "keydown", /*onKeydown*/ ctx[16], true),
+					action_destroyer(/*onMount*/ ctx[22].call(null, div0)),
+					listen(div1, "pointerdown", /*onPointerDown*/ ctx[17]),
+					listen(div1, "pointermove", /*onPointerMove*/ ctx[18]),
+					listen(div1, "pointerup", /*onPointerUp*/ ctx[20]),
+					listen(div1, "pointercancel", /*onPointerCancel*/ ctx[19]),
+					listen(div1, "click", /*onClick*/ ctx[21])
 				];
 
 				mounted = true;
@@ -1264,13 +1193,10 @@ function create_fragment$2(ctx) {
 					if_block1.m(div0, null);
 				}
 			} else if (if_block1) {
-				group_outros();
 
 				transition_out(if_block1, 1, 1, () => {
 					if_block1 = null;
 				});
-
-				check_outros();
 			}
 
 			if (!current || dirty[0] & /*activeDimensions*/ 2) {
@@ -1285,8 +1211,8 @@ function create_fragment$2(ctx) {
 				toggle_class(div0, "bp-drag", /*pointerDown*/ ctx[9] || /*prevDiff*/ ctx[8]);
 			}
 
-			if (!current || dirty[0] & /*maxZoom, activeDimensions, scale, naturalWidth*/ 34826) {
-				toggle_class(div0, "bp-canzoom", /*maxZoom*/ ctx[15] > 1 && /*activeDimensions*/ ctx[1][0] * /*scale*/ ctx[3] < /*naturalWidth*/ ctx[11]);
+			if (!current || dirty[0] & /*maxZoom, activeDimensions, scale, naturalWidth*/ 17418) {
+				toggle_class(div0, "bp-canzoom", /*maxZoom*/ ctx[14] > 1 && /*activeDimensions*/ ctx[1][0] * /*scale*/ ctx[3] < /*naturalWidth*/ ctx[10]);
 			}
 
 			const style_changed = dirty[0] & /*activeDimensions*/ 2;
@@ -1294,15 +1220,15 @@ function create_fragment$2(ctx) {
 			if (dirty[0] & /*shown, activeDimensions*/ 130 || style_changed) {
 				set_style(div0, "background-image", /*shown*/ ctx[7]
 				? null
-				: getThumbBackground(/*activeItem*/ ctx[13]));
+				: getThumbBackground(/*activeItem*/ ctx[12]));
 			}
 
-			if (dirty[0] & /*translate, scale, activeDimensions*/ 4106 && style_transform !== (style_transform = `translate3d(${/*translate*/ ctx[12][0]}px, ${/*translate*/ ctx[12][1]}px, 0) scale(${/*scale*/ ctx[3]})`) || style_changed) {
+			if (dirty[0] & /*translate, scale, activeDimensions*/ 2058 && style_transform !== (style_transform = `translate3d(${/*translate*/ ctx[11][0]}px, ${/*translate*/ ctx[11][1]}px, 0) scale(${/*scale*/ ctx[3]})`) || style_changed) {
 				set_style(div0, "transform", style_transform);
 			}
 
-			if (!current || dirty[0] & /*closingWhileZoomed*/ 1024) {
-				toggle_class(div1, "bp-close", /*closingWhileZoomed*/ ctx[10]);
+			if (!current || dirty[0] & /*closing, opts*/ 8196) {
+				toggle_class(div1, "bp-close", /*closing*/ ctx[2] && /*opts*/ ctx[13].zoom);
 			}
 		},
 		i(local) {
@@ -1361,9 +1287,6 @@ function instance$2($$self, $$props, $$invalidate) {
 	// The pointerdown event and the translate of the image at the start of the drag
 	let dragStart, dragStartTranslate;
 
-	// If true, adds class to .bp-wrap to avoid image cropping
-	let closingWhileZoomed;
-
 	// Zero until the size is known, so a zoom before the load does nothing
 	let naturalWidth = activeItem.width || 0;
 
@@ -1386,14 +1309,14 @@ function instance$2($$self, $$props, $$invalidate) {
 		if (opts.inline || !smallScreen) {
 			reset();
 		} else {
-			$$invalidate(12, translate = boundTranslateValues(translate));
+			$$invalidate(11, translate = boundTranslateValues(translate));
 		}
 	};
 
 	// Back to the starting size, in the center
 	const reset = () => {
 		$$invalidate(3, scale = 1);
-		$$invalidate(12, translate = [0, 0]);
+		$$invalidate(11, translate = [0, 0]);
 	};
 
 	// A value between -max and max, or 0 when the image is smaller than the stage on that axis
@@ -1452,7 +1375,7 @@ function instance$2($$self, $$props, $$invalidate) {
 		// Update sizes property, the browser loads a larger source if there is one
 		$$invalidate(4, sizes = Math.round(Math.max(sizes, activeDimensions[0] * newScale)));
 
-		$$invalidate(12, translate = boundTranslateValues([translate[0] + x * ratio, translate[1] + y * ratio], newScale));
+		$$invalidate(11, translate = boundTranslateValues([translate[0] + x * ratio, translate[1] + y * ratio], newScale));
 		$$invalidate(3, scale = newScale);
 	}
 
@@ -1485,7 +1408,7 @@ function instance$2($$self, $$props, $$invalidate) {
 			e.preventDefault();
 
 			// Starts from the target, so held keys keep panning while the transition runs
-			$$invalidate(12, translate = boundTranslateValues([translate[0] + pan[0], translate[1] + pan[1]]));
+			$$invalidate(11, translate = boundTranslateValues([translate[0] + pan[0], translate[1] + pan[1]]));
 		} else {
 			return;
 		}
@@ -1524,7 +1447,7 @@ function instance$2($$self, $$props, $$invalidate) {
 				const wrap = bpImg.parentNode.getBoundingClientRect();
 				$$invalidate(3, scale = img.width / activeDimensions[0]);
 
-				$$invalidate(12, translate = [
+				$$invalidate(11, translate = [
 					img.left + img.width / 2 - wrap.left - wrap.width / 2,
 					img.top + img.height / 2 - wrap.top - wrap.height / 2
 				]);
@@ -1587,79 +1510,72 @@ function instance$2($$self, $$props, $$invalidate) {
 		// Store positions for drag inertia
 		dragPositions.push({ x, y });
 
-		// Overall drag diff from start location, a move of more than 5px is a drag
+		// Overall drag diff from start location
 		x -= dragStart.clientX;
 
 		y -= dragStart.clientY;
-		hasDragged = hasDragged || Math.hypot(x, y) > 5;
 
-		// Handle unzoomed left / right / up swipes
-		if (!zoomed) {
-			// Close if swipe up
-			if (y < -90) {
-				$$invalidate(9, pointerDown = !opts.persistent && props.close());
-			}
-
-			// Only handle left / right if not swiping vertically
-			if (Math.abs(y) < 30) {
-				// Previous if swipe left
-				if (x > 40) {
-					// Setting pointerDown to undefined stops pointermove from running again
-					$$invalidate(9, pointerDown = prev());
-				}
-
-				// Next if swipe right
-				if (x < -40) {
-					// Setting pointerDown to undefined stops pointermove from running again
-					$$invalidate(9, pointerDown = next());
-				}
-			}
+		// A move of more than 5px is a drag. Its value is the axis it starts on, 1 for the horizontal one and 2 for the
+		// vertical one. The wrap captures the pointer, so the drag also gets the moves and the release outside it
+		if (!hasDragged && Math.hypot(x, y) > 5) {
+			hasDragged = Math.abs(x) > Math.abs(y) ? 1 : 2;
+			e.currentTarget.setPointerCapture(e.pointerId);
 		}
 
-		// Image drag when zoomed
-		if (zoomed && hasDragged && !closing) {
-			$$invalidate(12, translate = boundTranslateValues([dragStartTranslate[0] + x, dragStartTranslate[1] + y]));
+		if (hasDragged && !closing) {
+			// A zoomed image moves in its bounds. Another one follows the pointer on the axis of the drag, the release
+			// changes the item or closes the gallery, see onPointerUp
+			$$invalidate(11, translate = zoomed
+			? boundTranslateValues([dragStartTranslate[0] + x, dragStartTranslate[1] + y])
+			: hasDragged < 2
+				? [x, 0]
+				: opts.persistent ? translate : [0, y]);
 		}
 	};
 
-	// The browser took the pointer, such as for a system gesture, so the drag or the pinch ends without a tap
+	// The browser took the pointer, such as for a system gesture or to scroll the page, so the drag or the pinch ends
+	// without a tap, and an image that followed the pointer goes back
 	const onPointerCancel = e => {
 		pointerCache.delete(e.pointerId);
 		$$invalidate(9, pointerDown = $$invalidate(8, prevDiff = 0));
+		zoomed || $$invalidate(11, translate = [0, 0]);
 	};
 
 	const onPointerUp = function (e) {
+		// The end of a pinch is not a tap, and the next gesture clears pinchDetails. A drag that changed the item or lost
+		// its button has ended too, so pointer events don't carry over to the next image
+		if (pinchDetails || !pointerDown) {
+			return onPointerCancel(e);
+		}
+
 		pointerCache.delete(e.pointerId);
-
-		if (pinchDetails) {
-			// Reset prevDiff and clear pointerDown to trigger return below, the next gesture clears pinchDetails
-			$$invalidate(9, pointerDown = $$invalidate(8, prevDiff = 0));
-		}
-
-		// Make sure pointer events don't carry over to next image
-		if (!pointerDown) {
-			return;
-		}
-
 		$$invalidate(9, pointerDown = false);
 
-		// A tap on the space around the image closes the gallery in onClick
-		if (e.target === this && !opts.persistent) {
-			return;
-		}
-
-		// Add drag inertia / snap back to bounds
-		if (hasDragged) {
+		if (zoomed && hasDragged) {
+			// Add drag inertia / snap back to bounds
 			const [posOne, posTwo, posThree] = dragPositions.slice(-3);
 
 			// A short flick may have fewer than three moves, it gets no inertia
 			if (posThree && Math.hypot(posTwo.x - posThree.x, posTwo.y - posThree.y) > 5) {
-				$$invalidate(12, translate = boundTranslateValues([
+				$$invalidate(11, translate = boundTranslateValues([
 					translate[0] - (posOne.x - posThree.x) * 5,
 					translate[1] - (posOne.y - posThree.y) * 5
 				]));
 			}
-		} else if (!opts.onImageClick?.(props.container, activeItem)) {
+		} else if (hasDragged) {
+			// The image that followed the pointer: more than 90px up or down closes the gallery, and more than 40px to a
+			// side changes the item. The slide of the old item leaves from where the drag ended, as the change removes
+			// this component before it moves the image back. A shorter drag, or one of the only item, goes back
+			const [x, y] = translate;
+
+			if (Math.abs(y) > 90) {
+				props.close();
+			} else {
+				Math.abs(x) > 40 && (x > 0 ? prev : next)();
+				$$invalidate(11, translate = [0, 0]);
+			}
+		} else if ((e.target !== this || opts.persistent) && !opts.onImageClick?.(props.container, activeItem)) {
+			// Not a tap on the space around the image, which closes the gallery in onClick
 			if (zoomed) {
 				const wrap = this.closest('.bp-wrap');
 				wrap.addEventListener('click', dropClick, { capture: true, once: true });
@@ -1689,12 +1605,12 @@ function instance$2($$self, $$props, $$invalidate) {
 	};
 
 	const onMount = node => {
-		$$invalidate(27, bpImg = node);
+		$$invalidate(26, bpImg = node);
 
 		// Decode initial image before rendering. In a microtask: on open, the gallery measures its stage and reads its gap
 		// after its items are made, and the choice of a srcset candidate needs the size the item fits in
 		queueMicrotask(() => props.loadImage(activeItem).then(() => {
-			$$invalidate(11, naturalWidth = activeItem.width || 0);
+			$$invalidate(10, naturalWidth = activeItem.width || 0);
 			$$invalidate(5, loaded = true);
 			props.preloadNext();
 		}));
@@ -1713,9 +1629,9 @@ function instance$2($$self, $$props, $$invalidate) {
 
 	$$self.$$set = $$props => {
 		
-		if ('smallScreen' in $$props) $$invalidate(24, smallScreen = $$props.smallScreen);
-		if ('containerWidth' in $$props) $$invalidate(25, containerWidth = $$props.containerWidth);
-		if ('containerHeight' in $$props) $$invalidate(26, containerHeight = $$props.containerHeight);
+		if ('smallScreen' in $$props) $$invalidate(23, smallScreen = $$props.smallScreen);
+		if ('containerWidth' in $$props) $$invalidate(24, containerWidth = $$props.containerWidth);
+		if ('containerHeight' in $$props) $$invalidate(25, containerHeight = $$props.containerHeight);
 		if ('activeDimensions' in $$props) $$invalidate(1, activeDimensions = $$props.activeDimensions);
 		if ('closing' in $$props) $$invalidate(2, closing = $$props.closing);
 	};
@@ -1727,26 +1643,25 @@ function instance$2($$self, $$props, $$invalidate) {
 
 		if ($$self.$$.dirty[0] & /*activeDimensions, scale*/ 10) {
 			// True if the image is zoomed past its starting size, the gallery gets it too
-			$$invalidate(28, zoomed = activeDimensions[0] * (scale - 1) > 10);
+			$$invalidate(27, zoomed = activeDimensions[0] * (scale - 1) > 10);
 		}
 
-		if ($$self.$$.dirty[0] & /*props, zoomed*/ 268435457) {
+		if ($$self.$$.dirty[0] & /*props, zoomed*/ 134217729) {
 			props.setZoomed(zoomed);
 		}
 
-		if ($$self.$$.dirty[0] & /*closing, scale*/ 12) {
-			// If zoomed while closing, zoom out image and add class
-			// to change contain value on .bp-wrap to avoid cropping
-			if (closing && scale !== 1 && opts.zoom) {
+		if ($$self.$$.dirty[0] & /*closing*/ 4) {
+			// On close, bring a zoomed or dragged image back for the zoom into the thumbnail. The bp-close class of the wrap
+			// changes its contain value then, to avoid cropping
+			if (closing && opts.zoom) {
 				reset();
-				$$invalidate(10, closingWhileZoomed = true);
 			}
 		}
 
-		if ($$self.$$.dirty[0] & /*bpImg, zoomed*/ 402653184) {
+		if ($$self.$$.dirty[0] & /*bpImg, zoomed*/ 201326592) {
 			// The wheel scrolls the page past an inline image that is not zoomed. A wheel listener makes the browser wait for it
 			// before it scrolls, so there is none then
-			if (bpImg) $$invalidate(27, bpImg.parentNode.onwheel = zoomed || !opts.inline ? onWheel : null, bpImg);
+			if (bpImg) $$invalidate(26, bpImg.parentNode.onwheel = zoomed || !opts.inline ? onWheel : null, bpImg);
 		}
 	};
 
@@ -1761,7 +1676,6 @@ function instance$2($$self, $$props, $$invalidate) {
 		shown,
 		prevDiff,
 		pointerDown,
-		closingWhileZoomed,
 		naturalWidth,
 		translate,
 		activeItem,
@@ -1797,9 +1711,9 @@ let Image$1 = class Image extends SvelteComponent {
 			not_equal,
 			{
 				props: 0,
-				smallScreen: 24,
-				containerWidth: 25,
-				containerHeight: 26,
+				smallScreen: 23,
+				containerWidth: 24,
+				containerHeight: 25,
 				activeDimensions: 1,
 				closing: 2
 			},
@@ -2067,7 +1981,7 @@ function create_if_block(ctx) {
 	};
 }
 
-// (874:2) {#if !dialog}
+// (905:2) {#if !dialog}
 function create_if_block_8(ctx) {
 	let div;
 
@@ -2087,7 +2001,7 @@ function create_if_block_8(ctx) {
 	};
 }
 
-// (885:125) {#if containerWidth > 0 && containerHeight > 0}
+// (916:125) {#if containerWidth > 0 && containerHeight > 0}
 function create_if_block_5(ctx) {
 	let current_block_type_index;
 	let if_block;
@@ -2122,13 +2036,10 @@ function create_if_block_5(ctx) {
 			if (current_block_type_index === previous_block_index) {
 				if_blocks[current_block_type_index].p(ctx, dirty);
 			} else {
-				group_outros();
 
 				transition_out(if_blocks[previous_block_index], 1, 1, () => {
 					if_blocks[previous_block_index] = null;
 				});
-
-				check_outros();
 				if_block = if_blocks[current_block_type_index];
 
 				if (!if_block) {
@@ -2161,7 +2072,7 @@ function create_if_block_5(ctx) {
 	};
 }
 
-// (885:443) {:else}
+// (916:443) {:else}
 function create_else_block(ctx) {
 	let div;
 	let raw_value = /*activeItem*/ ctx[8].html + "";
@@ -2187,7 +2098,7 @@ function create_else_block(ctx) {
 	};
 }
 
-// (885:381) 
+// (916:381) 
 function create_if_block_7(ctx) {
 	let media;
 	let current;
@@ -2229,7 +2140,7 @@ function create_if_block_7(ctx) {
 	};
 }
 
-// (885:172) {#if activeItem.type === 'image'}
+// (916:172) {#if activeItem.type === 'image'}
 function create_if_block_6(ctx) {
 	let imageitem;
 	let current;
@@ -2277,7 +2188,7 @@ function create_if_block_6(ctx) {
 	};
 }
 
-// (874:94) {#key activeItem.i}
+// (905:94) {#key activeItem}
 function create_key_block(ctx) {
 	let div2;
 	let div1;
@@ -2307,8 +2218,8 @@ function create_key_block(ctx) {
 			if (!mounted) {
 				dispose = [
 					action_destroyer(/*slideActions*/ ctx[19].call(null, div2)),
-					listen(div2, "pointerdown", /*pointerdown_handler*/ ctx[26]),
-					listen(div2, "click", /*click_handler*/ ctx[27])
+					listen(div2, "pointerdown", /*pointerdown_handler*/ ctx[27]),
+					listen(div2, "click", /*click_handler*/ ctx[28])
 				];
 
 				mounted = true;
@@ -2329,13 +2240,10 @@ function create_key_block(ctx) {
 					if_block.m(div0, null);
 				}
 			} else if (if_block) {
-				group_outros();
 
 				transition_out(if_block, 1, 1, () => {
 					if_block = null;
 				});
-
-				check_outros();
 			}
 		},
 		i(local) {
@@ -2359,7 +2267,7 @@ function create_key_block(ctx) {
 	};
 }
 
-// (885:585) {#if activeItem.caption}
+// (916:585) {#if activeItem.caption}
 function create_if_block_4(ctx) {
 	let div;
 	let raw_value = /*activeItem*/ ctx[8].caption + "";
@@ -2404,7 +2312,7 @@ function create_if_block_4(ctx) {
 	};
 }
 
-// (891:97) {#if activeItem.download}
+// (922:97) {#if activeItem.download}
 function create_if_block_3(ctx) {
 	let a;
 	let a_href_value;
@@ -2443,10 +2351,10 @@ function create_if_block_3(ctx) {
 	};
 }
 
-// (891:546) {#if items.length > 1}
+// (922:546) {#if items.length > 1}
 function create_if_block_2(ctx) {
 	let div;
-	let t0_value = /*position*/ ctx[6] + 1 + "";
+	let t0_value = /*position*/ ctx[1] + 1 + "";
 	let t0;
 	let t1;
 	let t2_value = /*items*/ ctx[0].length + "";
@@ -2482,16 +2390,16 @@ function create_if_block_2(ctx) {
 			if (!mounted) {
 				dispose = [
 					action_destroyer(/*label*/ ctx[21].call(null, button0, 'prev')),
-					listen(button0, "click", /*prev*/ ctx[3]),
+					listen(button0, "click", /*prev*/ ctx[4]),
 					action_destroyer(/*label*/ ctx[21].call(null, button1, 'next')),
-					listen(button1, "click", /*next*/ ctx[4])
+					listen(button1, "click", /*next*/ ctx[5])
 				];
 
 				mounted = true;
 			}
 		},
 		p(ctx, dirty) {
-			if (dirty[0] & /*position*/ 64 && t0_value !== (t0_value = /*position*/ ctx[6] + 1 + "")) set_data(t0, t0_value);
+			if (dirty[0] & /*position*/ 2 && t0_value !== (t0_value = /*position*/ ctx[1] + 1 + "")) set_data(t0, t0_value);
 			if (dirty[0] & /*items*/ 1 && t2_value !== (t2_value = /*items*/ ctx[0].length + "")) set_data(t2, t2_value);
 		},
 		d(detaching) {
@@ -2507,15 +2415,15 @@ function create_if_block_2(ctx) {
 	};
 }
 
-// (901:25) {#if opts.thumbs && items.length > 1}
+// (932:25) {#if opts.thumbs && items.length > 1}
 function create_if_block_1(ctx) {
 	let thumbs;
 	let current;
 
 	thumbs = new Thumbs({
 			props: {
-				position: /*position*/ ctx[6],
-				setPosition: /*setPosition*/ ctx[5],
+				position: /*position*/ ctx[1],
+				setPosition: /*setPosition*/ ctx[6],
 				items: /*items*/ ctx[0],
 				label: /*labels*/ ctx[13].thumb
 			}
@@ -2531,7 +2439,7 @@ function create_if_block_1(ctx) {
 		},
 		p(ctx, dirty) {
 			const thumbs_changes = {};
-			if (dirty[0] & /*position*/ 64) thumbs_changes.position = /*position*/ ctx[6];
+			if (dirty[0] & /*position*/ 2) thumbs_changes.position = /*position*/ ctx[1];
 			if (dirty[0] & /*items*/ 1) thumbs_changes.items = /*items*/ ctx[0];
 			if (dirty[0] & /*labels*/ 8192) thumbs_changes.label = /*labels*/ ctx[13].thumb;
 			thumbs.$set(thumbs_changes);
@@ -2551,12 +2459,12 @@ function create_if_block_1(ctx) {
 	};
 }
 
-// (866:20) <svelte:element   this={tag}   use:containerActions   class:bp-zoomed={zoomed}   class:bp-inline={inline}   class:bp-small={smallScreen}   class:bp-noclose={opts.persistent}   class:bp-closing={closing}  >
+// (897:20) <svelte:element   this={tag}   use:containerActions   class:bp-zoomed={zoomed}   class:bp-inline={inline}   class:bp-small={smallScreen}   class:bp-noclose={opts.persistent}   class:bp-closing={closing}  >
 function create_dynamic_element(ctx) {
 	let svelte_element;
 	let div2;
 	let div1;
-	let previous_key = /*activeItem*/ ctx[8].i;
+	let previous_key = /*activeItem*/ ctx[8];
 	let div0;
 	let div4;
 	let div3;
@@ -2564,7 +2472,7 @@ function create_dynamic_element(ctx) {
 	let current;
 	let mounted;
 	let dispose;
-	let if_block0 = !/*dialog*/ ctx[1] && create_if_block_8();
+	let if_block0 = !/*dialog*/ ctx[2] && create_if_block_8();
 	let key_block = create_key_block(ctx);
 	let if_block1 = /*activeItem*/ ctx[8].caption && create_if_block_4(ctx);
 	let if_block2 = /*activeItem*/ ctx[8].download && create_if_block_3(ctx);
@@ -2619,7 +2527,7 @@ function create_dynamic_element(ctx) {
 				dispose = [
 					action_destroyer(/*rulerActions*/ ctx[23].call(null, div0)),
 					action_destroyer(/*label*/ ctx[21].call(null, button, 'close')),
-					listen(button, "click", /*close*/ ctx[2]),
+					listen(button, "click", /*close*/ ctx[3]),
 					action_destroyer(/*containerActions*/ ctx[22].call(null, svelte_element))
 				];
 
@@ -2627,7 +2535,7 @@ function create_dynamic_element(ctx) {
 			}
 		},
 		p(ctx, dirty) {
-			if (!/*dialog*/ ctx[1]) {
+			if (!/*dialog*/ ctx[2]) {
 				if (if_block0) ; else {
 					if_block0 = create_if_block_8();
 					if_block0.c();
@@ -2638,10 +2546,8 @@ function create_dynamic_element(ctx) {
 				if_block0 = null;
 			}
 
-			if (dirty[0] & /*activeItem*/ 256 && not_equal(previous_key, previous_key = /*activeItem*/ ctx[8].i)) {
-				group_outros();
+			if (dirty[0] & /*activeItem*/ 256 && not_equal(previous_key, previous_key = /*activeItem*/ ctx[8])) {
 				transition_out(key_block, 1, 1, noop);
-				check_outros();
 				key_block = create_key_block(ctx);
 				key_block.c();
 				transition_in(key_block, 1);
@@ -2703,13 +2609,10 @@ function create_dynamic_element(ctx) {
 					if_block4.m(svelte_element, null);
 				}
 			} else if (if_block4) {
-				group_outros();
 
 				transition_out(if_block4, 1, 1, () => {
 					if_block4 = null;
 				});
-
-				check_outros();
 			}
 
 			if (!current || dirty[0] & /*zoomed*/ 65536) {
@@ -2790,13 +2693,10 @@ function create_fragment(ctx) {
 					if_block.m(if_block_anchor.parentNode, if_block_anchor);
 				}
 			} else if (if_block) {
-				group_outros();
 
 				transition_out(if_block, 1, 1, () => {
 					if_block = null;
 				});
-
-				check_outros();
 			}
 		},
 		i(local) {
@@ -2829,8 +2729,7 @@ function instance($$self, $$props, $$invalidate) {
 	// The tag of the gallery, a constant: Svelte has no code to switch the tag then. The dialog prop doesn't change
 	const tag = dialog ? 'dialog' : 'div';
 
-	// Index of current active item
-	let position = 0;
+	let { position = 0 } = $$props;
 
 	// Options passed via open method
 	let opts;
@@ -2912,32 +2811,10 @@ function instance($$self, $$props, $$invalidate) {
 			: target.clientHeight);
 		}
 
-		$$invalidate(6, position = 0);
+		$$invalidate(1, position = 0);
 
-		// Set the gallery items
-		const list = [], current = opts.current;
-
-		(opts.items instanceof HTMLElement
-		? [opts.items]
-		: [...opts.items]).forEach((item, i) => {
-			item = prepareItem(item);
-
-			if (typeof item !== 'object') {
-				return;
-			}
-
-			// Index in the filtered list, used for position and thumbnails
-			item.i = list.length;
-
-			// A set position wins, otherwise the item of current
-			if (opts.position == null
-			? current && current === item.element
-			: i === opts.position) {
-				$$invalidate(6, position = item.i);
-			}
-
-			list.push(item);
-		});
+		// Set the gallery items. A set position wins, otherwise the item of current
+		const list = parseItems(opts.items, opts.current, opts.position);
 
 		// The entry that the last gallery kept for this one, see close. Not for a gallery with no items, inline or no history
 		if (!list.length || inline || !opts.history) {
@@ -2968,6 +2845,59 @@ function instance($$self, $$props, $$invalidate) {
 		}
 
 		$$invalidate(0, items = list);
+	};
+
+	// Normalize the items of an open or a setItems call. The position goes to the item passed at the index, or with no index
+	// to the item of the current element, and stays when no item matches
+	const parseItems = (source, current, index) => {
+		const list = [];
+
+		(source instanceof HTMLElement ? [source] : [...source]).forEach((item, i) => {
+			item = prepareItem(item);
+
+			if (typeof item !== 'object') {
+				return;
+			}
+
+			// Index in the filtered list, used for position and thumbnails
+			item.i = list.length;
+
+			if (index == null
+			? current && current === item.element
+			: i === index) {
+				$$invalidate(1, position = item.i);
+			}
+
+			list.push(item);
+		});
+
+		return list;
+	};
+
+	const setItems = source => {
+		if (!items || closing) {
+			return;
+		}
+
+		const list = parseItems(source, activeItem.element);
+
+		if (!list.length) {
+			return close();
+		}
+
+		$$invalidate(1, position = Math.min(position, list.length - 1));
+		const item = list[position];
+
+		// An item with the same content stays as it is, with its zoom and its playback, the slide of another one changes
+		if (item.link === activeItem.link && item.html === activeItem.html && item.sources?.[0].src === activeItem.sources?.[0].src) {
+			$$invalidate(8, activeItem.i = position, activeItem);
+			list[position] = activeItem;
+		} else {
+			opts.onUpdate?.(container, item);
+		}
+
+		$$invalidate(0, items = list);
+		preloadNext();
 	};
 
 	// URL and ID of the history entry that the gallery adds. Each gallery has its own ID, so the back button closes only the
@@ -3031,7 +2961,7 @@ function instance($$self, $$props, $$invalidate) {
 		movement = index - position;
 
 		if (nextPosition !== position) {
-			$$invalidate(6, position = nextPosition);
+			$$invalidate(1, position = nextPosition);
 			opts.onUpdate?.(container, items[position]);
 		}
 	};
@@ -3702,11 +3632,12 @@ function instance($$self, $$props, $$invalidate) {
 	$$self.$$set = $$props => {
 		if ('items' in $$props) $$invalidate(0, items = $$props.items);
 		if ('target' in $$props) $$invalidate(24, target = $$props.target);
-		if ('dialog' in $$props) $$invalidate(1, dialog = $$props.dialog);
+		if ('dialog' in $$props) $$invalidate(2, dialog = $$props.dialog);
+		if ('position' in $$props) $$invalidate(1, position = $$props.position);
 	};
 
 	$$self.$$.update = () => {
-		if ($$self.$$.dirty[0] & /*items, position, activeItem*/ 321) {
+		if ($$self.$$.dirty[0] & /*items, position, activeItem*/ 259) {
 			// Update the active item and dimensions on position change
 			if (items?.[position]) {
 				$$invalidate(8, activeItem = items[position]);
@@ -3724,12 +3655,12 @@ function instance($$self, $$props, $$invalidate) {
 
 	return [
 		items,
+		position,
 		dialog,
 		close,
 		prev,
 		next,
 		setPosition,
-		position,
 		containerWidth,
 		activeItem,
 		opts,
@@ -3749,6 +3680,7 @@ function instance($$self, $$props, $$invalidate) {
 		rulerActions,
 		target,
 		open,
+		setItems,
 		pointerdown_handler,
 		click_handler
 	];
@@ -3767,12 +3699,14 @@ class Bigger_picture extends SvelteComponent {
 			{
 				items: 0,
 				target: 24,
-				dialog: 1,
+				dialog: 2,
+				position: 1,
 				open: 25,
-				close: 2,
-				prev: 3,
-				next: 4,
-				setPosition: 5
+				setItems: 26,
+				close: 3,
+				prev: 4,
+				next: 5,
+				setPosition: 6
 			},
 			null,
 			[-1, -1]
@@ -3792,6 +3726,12 @@ class Bigger_picture extends SvelteComponent {
 
 
 	get dialog() {
+		return this.$$.ctx[2];
+	}
+
+
+
+	get position() {
 		return this.$$.ctx[1];
 	}
 
@@ -3801,20 +3741,24 @@ class Bigger_picture extends SvelteComponent {
 		return this.$$.ctx[25];
 	}
 
-	get close() {
-		return this.$$.ctx[2];
+	get setItems() {
+		return this.$$.ctx[26];
 	}
 
-	get prev() {
+	get close() {
 		return this.$$.ctx[3];
 	}
 
-	get next() {
+	get prev() {
 		return this.$$.ctx[4];
 	}
 
-	get setPosition() {
+	get next() {
 		return this.$$.ctx[5];
+	}
+
+	get setPosition() {
+		return this.$$.ctx[6];
 	}
 }
 

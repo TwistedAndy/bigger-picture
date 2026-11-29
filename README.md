@@ -344,6 +344,15 @@ const bp = BiggerPicture({ dialog: true })
 | [`next()`](#next)                                   | Shows the next item.                                   |
 | [`prev()`](#prev)                                   | Shows the previous item.                               |
 | [`setPosition(position)`](#setpositionposition)     | Shows the item at `position`, counted from zero.       |
+| [`setItems(items)`](#setitemsitems)                 | Replaces the items of the open gallery.                |
+
+| Property   | Description                                                   |
+| ---------- | ------------------------------------------------------------- |
+| `items`    | The normalized items of the open gallery, `null` when closed. |
+| `position` | The position of the shown item, counted from zero.            |
+| `target`   | The element that the instance is mounted in.                  |
+
+The properties are read-only. `bp.items[bp.position]` is the shown item.
 
 ### open(options)
 
@@ -366,6 +375,20 @@ Shows the previous item in the gallery.
 Shows the item at `position`, counted from zero.
 
 `next()`, `prev()` and `setPosition()` do nothing while the gallery is closed or closes.
+
+### setItems(items)
+
+Replaces the items of the open gallery, for example when the page loads more of them. It accepts the same values as the [`items`](#items) option, and the other options stay.
+
+```js
+bp.setItems(document.querySelectorAll('#gallery a'))
+```
+
+- The gallery stays on the item of the same element. Without that element, it stays at the same position, or goes to the last item.
+- A shown item with the same `link`, `html` and first source stays as it is, with its zoom and its playback. A different item slides in, and [`onUpdate`](#onupdate) runs.
+- A list with no items closes the gallery.
+
+`setItems()` does nothing while the gallery is closed or closes.
 
 ## Options
 
@@ -813,7 +836,10 @@ bp.open({
 | Mouse wheel, pinch            | Zoom in and out around the pointer               |
 | Drag                          | Move a zoomed image                              |
 | Swipe left or right           | Previous and next item                           |
-| Swipe up, click the backdrop  | Close                                            |
+| Swipe up or down              | Close, unless `persistent` is set                |
+| Click the backdrop            | Close                                            |
+
+An image follows the finger or the mouse during a swipe, on the axis that the swipe starts on. A swipe of more than 40px to a side changes the item, and one of more than 90px up or down closes the gallery. After a shorter swipe, the image goes back. Items of other types do not take swipes.
 
 The gallery takes the focus when it opens and gives it back to the element that had it on close. A focused button or player keeps its own <kbd>Space</kbd> action. Inline galleries handle the mouse and touch, but leave the keyboard to the page. A vertical swipe on an inline gallery scrolls the page.
 
@@ -840,6 +866,11 @@ html {
 	scrollbar-gutter: stable;
 }
 ```
+
+## Upgrading from 1.4.5
+
+- A swipe changes the item or closes the gallery on release, not during the move. A swipe down closes the gallery too.
+- A slanted swipe is no longer ignored. It goes along the axis that it starts on.
 
 ## Upgrading from 1.4.4
 
@@ -878,7 +909,7 @@ The docs page is [`index.html`](index.html), with its scripts and styles in [`de
 
 | File                    | Minified | Gzipped |  Brotli |
 | ----------------------- | -------: | ------: | ------: |
-| `bigger-picture.min.js` |  29.2 KB | 11.9 KB | 10.7 KB |
+| `bigger-picture.min.js` |  29.2 KB | 11.9 KB | 10.6 KB |
 | `bigger-picture.css`    |  10.5 KB |  2.7 KB |  2.4 KB |
 | **Total**               |  39.8 KB | 14.5 KB | 13.0 KB |
 

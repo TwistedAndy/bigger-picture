@@ -147,8 +147,12 @@ export interface BiggerPictureInstance {
 	prev: () => void
 	/** Changes to `position` item in gallery (zero-indexed). `next`, `prev` and `setPosition` do nothing while the gallery is closed or closes. */
 	setPosition: (position: number) => void
+	/** Replaces the items of the open gallery, for example when the page loads more of them. The gallery stays on the item of the same element, or at the same position. A shown item with the same content stays as it is. A list with no items closes the gallery. Does nothing while the gallery is closed or closes. */
+	setItems: (items: options['items']) => void
 	/** Array of all items in currently active gallery */
 	items: item[]
+	/** The position of the shown item, counted from zero. `items[position]` is the shown item. */
+	readonly position: number
 	/** Gallery target */
 	target: HTMLElement
 }

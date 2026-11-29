@@ -438,7 +438,7 @@
 	transform: scalex(-1);
 }
 
-// When closing a zoomed image contain: strict hides overflow
+// On a close with the zoom, contain: strict cuts a zoomed or dragged image on its way back
 .bp-close {
 	contain: layout size;
 }

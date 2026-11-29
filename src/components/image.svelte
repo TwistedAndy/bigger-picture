@@ -38,9 +38,6 @@
 	// The pointerdown event and the translate of the image at the start of the drag
 	let dragStart, dragStartTranslate;
 
-	// If true, adds class to .bp-wrap to avoid image cropping
-	let closingWhileZoomed;
-
 	// Zero until the size is known, so a zoom before the load does nothing
 	let naturalWidth = activeItem.width || 0;
 
@@ -79,11 +76,10 @@
 	$: zoomed = activeDimensions[0] * (scale - 1) > 10;
 	$: props.setZoomed(zoomed);
 
-	// If zoomed while closing, zoom out image and add class
-	// to change contain value on .bp-wrap to avoid cropping
-	$: if (closing && scale !== 1 && opts.zoom) {
+	// On close, bring a zoomed or dragged image back for the zoom into the thumbnail. The bp-close class of the wrap
+	// changes its contain value then, to avoid cropping
+	$: if (closing && opts.zoom) {
 		reset();
-		closingWhileZoomed = true;
 	}
 
 	// A value between -max and max, or 0 when the image is smaller than the stage on that axis
@@ -250,72 +246,64 @@
 
 		// Store positions for drag inertia
 		dragPositions.push({ x, y });
-		// Overall drag diff from start location, a move of more than 5px is a drag
+		// Overall drag diff from start location
 		x -= dragStart.clientX;
 		y -= dragStart.clientY;
-		hasDragged = hasDragged || Math.hypot(x, y) > 5;
 
-		// Handle unzoomed left / right / up swipes
-		if (!zoomed) {
-			// Close if swipe up
-			if (y < -90) {
-				pointerDown = !opts.persistent && props.close();
-			}
-			// Only handle left / right if not swiping vertically
-			if (Math.abs(y) < 30) {
-				// Previous if swipe left
-				if (x > 40) {
-					// Setting pointerDown to undefined stops pointermove from running again
-					pointerDown = prev();
-				}
-				// Next if swipe right
-				if (x < -40) {
-					// Setting pointerDown to undefined stops pointermove from running again
-					pointerDown = next();
-				}
-			}
+		// A move of more than 5px is a drag. Its value is the axis it starts on, 1 for the horizontal one and 2 for the
+		// vertical one. The wrap captures the pointer, so the drag also gets the moves and the release outside it
+		if (!hasDragged && Math.hypot(x, y) > 5) {
+			hasDragged = Math.abs(x) > Math.abs(y) ? 1 : 2;
+			e.currentTarget.setPointerCapture(e.pointerId);
 		}
 
-		// Image drag when zoomed
-		if (zoomed && hasDragged && !closing) {
-			translate = boundTranslateValues([dragStartTranslate[0] + x, dragStartTranslate[1] + y]);
+		if (hasDragged && !closing) {
+			// A zoomed image moves in its bounds. Another one follows the pointer on the axis of the drag, the release
+			// changes the item or closes the gallery, see onPointerUp
+			translate = zoomed
+				? boundTranslateValues([dragStartTranslate[0] + x, dragStartTranslate[1] + y])
+				: hasDragged < 2 ? [x, 0] : opts.persistent ? translate : [0, y];
 		}
 	};
 
-	// The browser took the pointer, such as for a system gesture, so the drag or the pinch ends without a tap
+	// The browser took the pointer, such as for a system gesture or to scroll the page, so the drag or the pinch ends
+	// without a tap, and an image that followed the pointer goes back
 	const onPointerCancel = (e) => {
 		pointerCache.delete(e.pointerId);
 		pointerDown = prevDiff = 0;
+		zoomed || (translate = [0, 0]);
 	};
 
 	const onPointerUp = function(e) {
+		// The end of a pinch is not a tap, and the next gesture clears pinchDetails. A drag that changed the item or lost
+		// its button has ended too, so pointer events don't carry over to the next image
+		if (pinchDetails || !pointerDown) {
+			return onPointerCancel(e);
+		}
+
 		pointerCache.delete(e.pointerId);
-
-		if (pinchDetails) {
-			// Reset prevDiff and clear pointerDown to trigger return below, the next gesture clears pinchDetails
-			pointerDown = prevDiff = 0;
-		}
-
-		// Make sure pointer events don't carry over to next image
-		if (!pointerDown) {
-			return;
-		}
-
 		pointerDown = false;
 
-		// A tap on the space around the image closes the gallery in onClick
-		if (e.target === this && !opts.persistent) {
-			return;
-		}
-
-		// Add drag inertia / snap back to bounds
-		if (hasDragged) {
+		if (zoomed && hasDragged) {
+			// Add drag inertia / snap back to bounds
 			const [posOne, posTwo, posThree] = dragPositions.slice(-3);
 			// A short flick may have fewer than three moves, it gets no inertia
 			if (posThree && Math.hypot(posTwo.x - posThree.x, posTwo.y - posThree.y) > 5) {
 				translate = boundTranslateValues([translate[0] - (posOne.x - posThree.x) * 5, translate[1] - (posOne.y - posThree.y) * 5]);
 			}
-		} else if (!opts.onImageClick?.(props.container, activeItem)) {
+		} else if (hasDragged) {
+			// The image that followed the pointer: more than 90px up or down closes the gallery, and more than 40px to a
+			// side changes the item. The slide of the old item leaves from where the drag ended, as the change removes
+			// this component before it moves the image back. A shorter drag, or one of the only item, goes back
+			const [x, y] = translate;
+			if (Math.abs(y) > 90) {
+				props.close();
+			} else {
+				Math.abs(x) > 40 && (x > 0 ? prev : next)();
+				translate = [0, 0];
+			}
+		} else if ((e.target !== this || opts.persistent) && !opts.onImageClick?.(props.container, activeItem)) {
+			// Not a tap on the space around the image, which closes the gallery in onClick
 			if (zoomed) {
 				const wrap = this.closest('.bp-wrap');
 				wrap.addEventListener('click', dropClick, { capture: true, once: true });
@@ -372,7 +360,7 @@
 	on:pointerup={onPointerUp}
 	on:pointercancel={onPointerCancel}
 	on:click={onClick}
-	class:bp-close={closingWhileZoomed}
+	class:bp-close={closing && opts.zoom}
 >
 	<div
 		use:onMount

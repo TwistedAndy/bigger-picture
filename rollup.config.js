@@ -56,7 +56,8 @@ const findReplaceOptions = [
 	['if (options.hydrate)', 'if (false)'],
 	['if (options.intro)', 'if (false)'],
 	[`, important ? 'important' : ''`, ''],
-	[/if \('props' in \$\$props.+;$/gm, ''],
+	// The parents never change these props of their components after the mount
+	[/if \('(props|setPosition|label|activeItem)' in \$\$props.+;$/gm, ''],
 	[': blank_object()', ': {}'],
 	// The library uses no bind:, context, $on, beforeUpdate, afterUpdate or component styles, so the runtime drops their code
 	[/^\s*(bound|callbacks): \{},$|^\s*(on_disconnect|before_update|after_update): \[],$|^\s*context: new Map\(.+$|^\s*skip_bound: false,$|^\s*root: options\.target.+$/gm, ''],
@@ -73,9 +74,17 @@ const findReplaceOptions = [
 	[/^\t\/\/ onMount happens before the initial afterUpdate\n\tadd_render_callback\(\(\) => \{[\s\S]*?^\t}\);$/m, ''],
 	[/^\s*on_(mount|destroy): \[],$|^\s*run_all\(\$\$\.on_destroy\);$/gm, ''],
 	['$$.on_destroy = $$.fragment = null;', '$$.fragment = null;'],
+	// Nothing adds a render or a flush callback: these come from afterUpdate, transitions and bind:, so the flush has no lists to run
+	[/^\t\tfor \(let i = 0; i < render_callbacks\.length; i \+= 1\) \{[\s\S]*?^\t\trender_callbacks\.length = 0;$/m, ''],
+	[/^\twhile \(flush_callbacks\.length\) \{\s+flush_callbacks\.pop\(\)\(\);\s+}$/m, ''],
+	[/^\tseen_callbacks\.clear\(\);$/m, ''],
 	[/^\s*set_current_component\(.*\);$|^\s*const (parent|saved)_component = current_component;$/gm, ''],
 	// Only the thumbnail src uses it, which changes when the items change. A relative URL sets the same src again then
 	[/export function src_url_equal\(element_src, url\) \{\n[\s\S]*?\n}/, 'export function src_url_equal(element_src, url) {\n\treturn element_src === url;\n}'],
+	// The library has no transitions, so no outro waits: a block leaves at once, and the groups of outros have nothing to keep
+	[/export function (?:group|check)_outros\(\) \{\n[\s\S]*?\n}/g, (match) => match.split('{')[0] + '{}'],
+	[/^\t\toutroing\.delete\(block\);\n/m, ''],
+	[/export function transition_out\(block, local, detach, callback\) \{\n[\s\S]*?\n}/, 'export function transition_out(block, local, detach, callback) {\n\tif (block && block.o) {\n\t\tblock.o(local);\n\t\tif (callback && detach) block.d(1);\n\t}\n\tif (callback) callback();\n}'],
 ].map(([find, replace]) => modify({ find, replace }))
 
 /**

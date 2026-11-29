@@ -1116,15 +1116,100 @@ const groups = [
 			await drag(center, 120, 0);
 			await idle();
 			const right = await state();
+			// The image follows the mouse before the release, on the axis of the first move, and a short drag goes back
+			const rest = await page.evaluate(() => t.img());
+			await page.mouse.move(center.x, center.y);
+			await page.mouse.down();
+			for (const dx of [-10, -40, -80, -100]) {
+				await page.mouse.move(center.x + dx, center.y + dx / 2);
+				await wait(16);
+			}
+			const held = await page.evaluate(() => t.img());
+			await page.mouse.move(center.x - 20, center.y);
+			await wait(16);
+			await page.mouse.up();
+			await idle();
+			const back = await page.evaluate(() => ({ count: t.count(), img: t.img() }));
 			await drag(center, 100, 60);
 			await idle();
 			const slant = await state();
+			await drag(center, 0, 60);
+			await idle();
+			const short = await page.evaluate(() => ({ wrap: !!t.$('.bp-wrap'), img: t.img() }));
+			await drag(center, 0, 150);
+			await idle();
+			const down = await page.evaluate(() => !!t.$('.bp-wrap'));
+			await page.evaluate(() => t.open());
 			await drag(center, 0, -150);
 			await idle();
 			const up = await page.evaluate(() => !!t.$('.bp-wrap'));
 			check('a drag to the left goes to the next item, to the right to the previous one', left.count === '2 / 6' && right.count === '1 / 6', show([left.count, right.count]));
-			check('a slanted drag does not change the item', slant.count === '1 / 6', slant.count);
+			check('the image follows the drag on the axis that the drag starts on', Math.abs(held.left - rest.left + 100) <= 1 && Math.abs(held.top - rest.top) <= 1, show({ rest, held }));
+			check('a short drag to the side keeps the item, and the image goes back', back.count === '1 / 6' && near(back.img, rest), show(back));
+			check('a slanted drag changes the item along its longer axis', slant.count === '6 / 6', slant.count);
+			check('a short drag down keeps the gallery, and the image goes back', short.wrap && Math.abs(short.img.top + short.img.height / 2 - center.y) <= 1, show(short));
+			check('a drag down closes the gallery', !down);
 			check('a drag up closes the gallery', !up);
+		}
+
+		// The only item of a gallery goes back after a drag to the side
+		{
+			await page.evaluate((specs) => t.grid(specs.slice(0, 1)), specs);
+			await page.evaluate(() => t.open());
+			const center = await page.evaluate(() => t.center('.bp-img')),
+				rest = await page.evaluate(() => t.img());
+			await drag(center, -150, 0);
+			await idle();
+			const value = await page.evaluate(() => ({ wrap: !!t.$('.bp-wrap'), img: t.img() }));
+			check('the only item of a gallery goes back after a drag to the side', value.wrap && near(value.img, rest), show(value));
+			await page.evaluate((specs) => t.grid(specs), specs);
+		}
+
+		// position and setItems: the page reads the position, and changes the items of an open gallery
+		{
+			await page.evaluate(() => t.open({ thumbs: true }));
+			const value = await page.evaluate(async () => {
+				const links = t.$$('#root a'),
+					result = { closed: [] };
+				bp.close();
+				await t.idle();
+				bp.setItems(links);
+				result.closed.push(bp.items, bp.position);
+				bp.open({ items: links.slice(2, 5), current: links[3], ...t.options });
+				await t.idle();
+				const slide = t.slide();
+				result.start = [bp.position, t.count()];
+				bp.next();
+				bp.prev();
+				await t.idle();
+				t.log = [];
+				// More items before and after the shown one: the gallery stays on its link, and its slide stays
+				bp.setItems(links);
+				await t.idle();
+				result.more = [bp.position, t.count(), bp.items.length, t.$$('.bp-thumbs button').length, t.slide() === slide, t.log.join()];
+				// Without the link of the shown item, the gallery shows the item at the same position
+				bp.setItems(links.filter((link, index) => index !== 3));
+				await t.idle();
+				result.less = [bp.position, t.count(), t.$('.bp-img img').src === links[4].href, t.log.join()];
+				bp.next();
+				await t.idle();
+				result.next = t.count();
+				// Fewer items than the position
+				bp.setItems(links.slice(0, 1));
+				await t.idle();
+				result.last = [bp.position, t.count() || '', !!t.$('.bp-thumbs')];
+				bp.setItems([]);
+				await t.idle();
+				result.empty = !!t.$('.bp-wrap');
+				return result;
+			});
+			check('setItems does nothing while the gallery is closed', value.closed[0] == null && value.closed[1] === 0, show(value.closed));
+			check('the instance gives the position', show(value.start) === '[1,"2 / 3"]', show(value.start));
+			check('setItems with more items keeps the shown item and its slide', show(value.more) === '[3,"4 / 6",6,6,true,""]', show(value.more));
+			check('setItems without the shown item shows the item at the same position, and calls onUpdate', show(value.less) === '[3,"4 / 5",true,"update:3"]', show(value.less));
+			check('next shows the new items after setItems', value.next === '5 / 5', value.next);
+			check('setItems with fewer items than the position shows the last item', show(value.last) === '[0,"",false]', show(value.last));
+			check('setItems with no items closes the gallery', !value.empty);
 		}
 
 		// history: the back button closes the gallery, and a close removes the history entry
@@ -1466,11 +1551,17 @@ const groups = [
 		await swipe(center, 100, 0);
 		await idle();
 		const right = await state();
+		await swipe(center, 30, 0);
+		await idle();
+		const short = await state();
 		await swipe(center, 60, 50);
 		await idle();
 		const slant = await state();
+		await swipe(center, -100, 0);
+		await idle();
 		check('a swipe to the left goes to the next item, to the right to the previous one', left.count === '2 / 3' && right.count === '1 / 3', show([left.count, right.count]));
-		check('a slanted swipe does not change the item', slant.count === '1 / 3', slant.count);
+		check('a short swipe keeps the item, and the image goes back', short.count === '1 / 3' && near(short.img, right.img), show(short));
+		check('a slanted swipe changes the item along its longer axis', slant.count === '3 / 3', slant.count);
 
 		// A tap zooms, and a swipe of a zoomed image past its edge goes to the next item
 		{
@@ -1534,6 +1625,11 @@ const groups = [
 			await idle();
 			const value = await state();
 			check('a swipe up closes the gallery', !value.wrap);
+			await page.evaluate(() => t.open());
+			await swipe(center, 0, 150);
+			await idle();
+			const down = await state();
+			check('a swipe down closes the gallery', !down.wrap);
 		}
 
 		// A pinch zooms, and noPinch stops it

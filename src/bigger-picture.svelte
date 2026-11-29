@@ -26,8 +26,8 @@
 	// The tag of the gallery, a constant: Svelte has no code to switch the tag then. The dialog prop doesn't change
 	const tag = dialog ? 'dialog' : 'div';
 
-	// Index of current active item
-	let position = 0;
+	// Index of current active item, the instance gives it to the page
+	export let position = 0;
 
 	// Options passed via open method
 	let opts;
@@ -106,29 +106,8 @@
 
 		position = 0;
 
-		// Set the gallery items
-		const list = [],
-			current = opts.current;
-
-		(opts.items instanceof HTMLElement ? [opts.items] : [...opts.items]).forEach((item, i) => {
-
-			item = prepareItem(item);
-
-			if (typeof item !== 'object') {
-				return;
-			}
-
-			// Index in the filtered list, used for position and thumbnails
-			item.i = list.length;
-
-			// A set position wins, otherwise the item of current
-			if (opts.position == null ? current && current === item.element : i === opts.position) {
-				position = item.i;
-			}
-
-			list.push(item);
-
-		});
+		// Set the gallery items. A set position wins, otherwise the item of current
+		const list = parseItems(opts.items, opts.current, opts.position);
 
 		// The entry that the last gallery kept for this one, see close. Not for a gallery with no items, inline or no history
 		if (!list.length || inline || !opts.history) {
@@ -158,6 +137,58 @@
 
 		items = list;
 
+	};
+
+	// Normalize the items of an open or a setItems call. The position goes to the item passed at the index, or with no index
+	// to the item of the current element, and stays when no item matches
+	const parseItems = (source, current, index) => {
+
+		const list = [];
+
+		(source instanceof HTMLElement ? [source] : [...source]).forEach((item, i) => {
+
+			item = prepareItem(item);
+
+			if (typeof item !== 'object') {
+				return;
+			}
+
+			// Index in the filtered list, used for position and thumbnails
+			item.i = list.length;
+
+			if (index == null ? current && current === item.element : i === index) {
+				position = item.i;
+			}
+
+			list.push(item);
+
+		});
+
+		return list;
+
+	};
+
+	// Replace the items of an open gallery, such as with more of them. The gallery stays on the item of the same element,
+	// or at the same position. A list with no items closes it
+	export const setItems = (source) => {
+		if (!items || closing) {
+			return;
+		}
+		const list = parseItems(source, activeItem.element);
+		if (!list.length) {
+			return close();
+		}
+		position = Math.min(position, list.length - 1);
+		const item = list[position];
+		// An item with the same content stays as it is, with its zoom and its playback, the slide of another one changes
+		if (item.link === activeItem.link && item.html === activeItem.html && item.sources?.[0].src === activeItem.sources?.[0].src) {
+			activeItem.i = position;
+			list[position] = activeItem;
+		} else {
+			opts.onUpdate?.(container, item);
+		}
+		items = list;
+		preloadNext();
 	};
 
 	// URL and ID of the history entry that the gallery adds. Each gallery has its own ID, so the back button closes only the
@@ -884,7 +915,7 @@
 		{/if}
 		<div class="bp-stage">
 			<div class="bp-inner">
-				{#key activeItem.i}
+				{#key activeItem}
 					<div
 						class="bp-slide"
 						role="none"
