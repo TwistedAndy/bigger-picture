@@ -1068,7 +1068,7 @@ function create_if_block_1$1(ctx) {
 	};
 }
 
-// (376:10) {#if showLoader}
+// (383:10) {#if showLoader}
 function create_if_block$1(ctx) {
 	let loading;
 	let current;
@@ -1333,13 +1333,21 @@ function instance$2($$self, $$props, $$invalidate) {
 			x = pointerDown ? edge + (x - edge) / 10 : edge;
 
 			if (Math.abs(x - edge) > 20) {
-				$$invalidate(9, pointerDown = x > edge ? prev() : next());
+				$$invalidate(9, pointerDown = swipe(x - edge));
+				x = edge;
 			}
 		} else {
 			x = edge;
 		}
 
 		return [x, clamp(y, (activeDimensions[1] * newScale - containerHeight) / 2)];
+	};
+
+	// Change the item after a swipe by x. The offset includes the motion of the slide, so the slides move on from where
+	// the image shows
+	const swipe = x => {
+		props.setSwipe(x + new DOMMatrix(getComputedStyle(bpImg.closest('.bp-slide')).transform).m41);
+		(x > 0 ? prev : next)();
 	};
 
 	// Updates zoom level in or out based on amt value
@@ -1564,14 +1572,13 @@ function instance$2($$self, $$props, $$invalidate) {
 			}
 		} else if (hasDragged) {
 			// The image that followed the pointer: more than 90px up or down closes the gallery, and more than 40px to a
-			// side changes the item. The slide of the old item leaves from where the drag ended, as the change removes
-			// this component before it moves the image back. A shorter drag, or one of the only item, goes back
+			// side changes the item. A shorter drag, or one of the only item, goes back
 			const [x, y] = translate;
 
 			if (Math.abs(y) > 90) {
 				props.close();
 			} else {
-				Math.abs(x) > 40 && (x > 0 ? prev : next)();
+				Math.abs(x) > 40 && swipe(x);
 				$$invalidate(11, translate = [0, 0]);
 			}
 		} else if ((e.target !== this || opts.persistent) && !opts.onImageClick?.(props.container, activeItem)) {
@@ -1981,7 +1988,7 @@ function create_if_block(ctx) {
 	};
 }
 
-// (905:2) {#if !dialog}
+// (921:2) {#if !dialog}
 function create_if_block_8(ctx) {
 	let div;
 
@@ -2001,7 +2008,7 @@ function create_if_block_8(ctx) {
 	};
 }
 
-// (916:125) {#if containerWidth > 0 && containerHeight > 0}
+// (932:125) {#if containerWidth > 0 && containerHeight > 0}
 function create_if_block_5(ctx) {
 	let current_block_type_index;
 	let if_block;
@@ -2072,7 +2079,7 @@ function create_if_block_5(ctx) {
 	};
 }
 
-// (916:443) {:else}
+// (932:443) {:else}
 function create_else_block(ctx) {
 	let div;
 	let raw_value = /*activeItem*/ ctx[8].html + "";
@@ -2098,7 +2105,7 @@ function create_else_block(ctx) {
 	};
 }
 
-// (916:381) 
+// (932:381) 
 function create_if_block_7(ctx) {
 	let media;
 	let current;
@@ -2140,7 +2147,7 @@ function create_if_block_7(ctx) {
 	};
 }
 
-// (916:172) {#if activeItem.type === 'image'}
+// (932:172) {#if activeItem.type === 'image'}
 function create_if_block_6(ctx) {
 	let imageitem;
 	let current;
@@ -2188,7 +2195,7 @@ function create_if_block_6(ctx) {
 	};
 }
 
-// (905:94) {#key activeItem}
+// (921:94) {#key activeItem}
 function create_key_block(ctx) {
 	let div2;
 	let div1;
@@ -2267,7 +2274,7 @@ function create_key_block(ctx) {
 	};
 }
 
-// (916:585) {#if activeItem.caption}
+// (932:585) {#if activeItem.caption}
 function create_if_block_4(ctx) {
 	let div;
 	let raw_value = /*activeItem*/ ctx[8].caption + "";
@@ -2312,7 +2319,7 @@ function create_if_block_4(ctx) {
 	};
 }
 
-// (922:97) {#if activeItem.download}
+// (938:97) {#if activeItem.download}
 function create_if_block_3(ctx) {
 	let a;
 	let a_href_value;
@@ -2351,7 +2358,7 @@ function create_if_block_3(ctx) {
 	};
 }
 
-// (922:546) {#if items.length > 1}
+// (938:546) {#if items.length > 1}
 function create_if_block_2(ctx) {
 	let div;
 	let t0_value = /*position*/ ctx[1] + 1 + "";
@@ -2415,7 +2422,7 @@ function create_if_block_2(ctx) {
 	};
 }
 
-// (932:25) {#if opts.thumbs && items.length > 1}
+// (948:25) {#if opts.thumbs && items.length > 1}
 function create_if_block_1(ctx) {
 	let thumbs;
 	let current;
@@ -2459,7 +2466,7 @@ function create_if_block_1(ctx) {
 	};
 }
 
-// (897:20) <svelte:element   this={tag}   use:containerActions   class:bp-zoomed={zoomed}   class:bp-inline={inline}   class:bp-small={smallScreen}   class:bp-noclose={opts.persistent}   class:bp-closing={closing}  >
+// (913:20) <svelte:element   this={tag}   use:containerActions   class:bp-zoomed={zoomed}   class:bp-inline={inline}   class:bp-small={smallScreen}   class:bp-noclose={opts.persistent}   class:bp-closing={closing}  >
 function create_dynamic_element(ctx) {
 	let svelte_element;
 	let div2;
@@ -2963,6 +2970,9 @@ function instance($$self, $$props, $$invalidate) {
 		if (nextPosition !== position) {
 			$$invalidate(1, position = nextPosition);
 			opts.onUpdate?.(container, items[position]);
+		} else {
+			// Drop the offset of a swipe that changed nothing, such as on the only item
+			swipe = 0;
 		}
 	};
 
@@ -3447,10 +3457,26 @@ function instance($$self, $$props, $$invalidate) {
 		animate(node, className, `translateY(${className ? -10 : 10}px)`);
 	};
 
+	// The image offset of the swipe that changes the item, zero for other changes
+	let swipe = 0;
+
+	// Set the change motion of the new slide (sign 1) or the old one (-1): a 20px move with a fade, or after a swipe, a
+	// strip that moves on from the swipe offset
+	const change = (node, className, sign) => {
+		sign *= movement > 0 ? 1 : -1;
+
+		animate(node, 'bp-nav' + className, `translate(${swipe ? swipe + sign * containerWidth : sign * 20}px)`, swipe
+		? `--bp-opacity:1;transform:translate(${className ? swipe : 0}px)`
+		: undefined);
+	};
+
 	// Animate the slides, the first one zooms in, the next ones slide in and out
 	const slideActions = node => {
 		if (slide) {
-			animate(node, 'bp-nav', `translate(${movement > 0 ? 20 : -20}px)`);
+			// Svelte removes the old slide first, so it has used the offset already
+			change(node, '', 1);
+
+			swipe = 0;
 		} else {
 			// Deferred so the item is measured after the container action has shown the dialog and called onOpen. Not when
 			// onOpen has closed the gallery, the outro is set then
@@ -3468,7 +3494,7 @@ function instance($$self, $$props, $$invalidate) {
 				// The items are removed on close, the slide leaves with the gallery then
 				if (items) {
 					// Svelte has removed the previous slide, put it back under the new one until it slides out
-					animate(node, 'bp-nav bp-out', `translate(${movement > 0 ? -20 : 20}px)`);
+					change(node, ' bp-out', -1);
 
 					ruler.parentNode.prepend(node);
 					afterAnimations(node, () => node.remove());
@@ -3488,6 +3514,7 @@ function instance($$self, $$props, $$invalidate) {
 			return container;
 		},
 		setZoomed: value => $$invalidate(16, zoomed = value),
+		setSwipe: value => swipe = value,
 		close,
 		opts,
 		prev,
@@ -3709,7 +3736,7 @@ class Bigger_picture extends SvelteComponent {
 				setPosition: 6
 			},
 			null,
-			[-1, -1]
+			[-1, -1, -1]
 		);
 	}
 

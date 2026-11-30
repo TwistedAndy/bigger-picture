@@ -254,6 +254,9 @@
 		if (nextPosition !== position) {
 			position = nextPosition;
 			opts.onUpdate?.(container, items[position]);
+		} else {
+			// Drop the offset of a swipe that changed nothing, such as on the only item
+			swipe = 0;
 		}
 	};
 
@@ -738,10 +741,22 @@
 		animate(node, className, `translateY(${className ? -10 : 10}px)`);
 	};
 
+	// The image offset of the swipe that changes the item, zero for other changes
+	let swipe = 0;
+
+	// Set the change motion of the new slide (sign 1) or the old one (-1): a 20px move with a fade, or after a swipe, a
+	// strip that moves on from the swipe offset
+	const change = (node, className, sign) => {
+		sign *= movement > 0 ? 1 : -1;
+		animate(node, 'bp-nav' + className, `translate(${swipe ? swipe + sign * containerWidth : sign * 20}px)`, swipe ? `--bp-opacity:1;transform:translate(${className ? swipe : 0}px)` : undefined);
+	};
+
 	// Animate the slides, the first one zooms in, the next ones slide in and out
 	const slideActions = (node) => {
 		if (slide) {
-			animate(node, 'bp-nav', `translate(${movement > 0 ? 20 : -20}px)`);
+			// Svelte removes the old slide first, so it has used the offset already
+			change(node, '', 1);
+			swipe = 0;
 		} else {
 			// Deferred so the item is measured after the container action has shown the dialog and called onOpen. Not when
 			// onOpen has closed the gallery, the outro is set then
@@ -757,7 +772,7 @@
 				// The items are removed on close, the slide leaves with the gallery then
 				if (items) {
 					// Svelte has removed the previous slide, put it back under the new one until it slides out
-					animate(node, 'bp-nav bp-out', `translate(${movement > 0 ? -20 : 20}px)`);
+					change(node, ' bp-out', -1);
 					ruler.parentNode.prepend(node);
 					afterAnimations(node, () => node.remove());
 				}
@@ -776,6 +791,7 @@
 			return container;
 		},
 		setZoomed: (value) => (zoomed = value),
+		setSwipe: (value) => (swipe = value),
 		close,
 		opts,
 		prev,

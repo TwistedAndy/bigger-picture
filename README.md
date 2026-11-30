@@ -12,8 +12,6 @@
 
 </div>
 
-> Originally created by [Hank Dollman](https://github.com/henrygd/bigger-picture). This fork is maintained by [Andrii Toniievych](https://github.com/TwistedAndy) and adds automatic link detection, built-in thumbnails, dialog (top layer) mode, type filtering and more.
-
 ## Features
 
 - **Smooth transitions** - Zooms out of the thumbnail and back into it, keeping its crop, letterboxing and padding.
@@ -933,6 +931,8 @@ The times vary with the machine's load, so each Fancybox run is compared with th
 | Longest frame                    | 3.6× |  1.5× |
 
 The script runs 3.5× longer on page load. Fancybox doesn't zoom from cropped thumbnails (`object-fit: cover`). It pops the image in on open, which still costs about 1.2× the main thread time of Bigger Picture's zoom, and fades it out on close, about 0.8× of Bigger Picture's zoom back into the crop.
+
+> Originally created by [Hank Dollman](https://github.com/henrygd/bigger-picture). This fork is maintained by [Andrii Toniievych](https://github.com/TwistedAndy) and adds automatic link detection, built-in thumbnails, dialog (top layer) mode, type filtering and more.
 
 ## License
 

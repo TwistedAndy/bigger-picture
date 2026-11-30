@@ -1162,7 +1162,17 @@ const groups = [
 			await idle();
 			const value = await page.evaluate(() => ({ wrap: !!t.$('.bp-wrap'), img: t.img() }));
 			check('the only item of a gallery goes back after a drag to the side', value.wrap && near(value.img, rest), show(value));
+			// The drag left no offset: after more items come, a button change still moves and fades
 			await page.evaluate((specs) => t.grid(specs), specs);
+			const after = await page.evaluate(async () => {
+				bp.setItems(t.$$('#root a'));
+				bp.next();
+				// The gallery updates in a microtask
+				await 0;
+				return t.$$('.bp-slide').at(-1).style.cssText;
+			});
+			await idle();
+			check('a drag of the only item changes no later motion', after.includes('--bp-opacity: 0') && after.includes('translate(20px)'), after);
 		}
 
 		// position and setItems: the page reads the position, and changes the items of an open gallery
@@ -1545,12 +1555,24 @@ const groups = [
 		check('small screen: the item fits the stage', near(fit.visible, fit.fit) && fit.small, show(fit));
 
 		const center = await page.evaluate(() => t.center('.bp-img'));
+		// The inline styles of the old and the new slide while they move: the start of each motion
+		const motion = () => page.evaluate(() => t.$$('.bp-slide').map((slide) => slide.style.cssText));
 		await swipe(center, -100, 0);
+		const swiped = await motion();
 		await idle();
 		const left = await state();
+		await page.evaluate(() => bp.prev());
+		const button = await motion();
+		await idle();
+		await page.evaluate(() => bp.next());
+		await idle();
 		await swipe(center, 100, 0);
 		await idle();
 		const right = await state();
+		// After a swipe, the old slide goes on from the offset of the swipe and the new one comes in next to it, with no fade. A button moves them by 20px with a fade
+		const width = left.stage.width;
+		check('after a swipe, the new item comes in next to the old one, with no fade', swiped.length === 2 && swiped[0].includes('transform: translate(-100px)') && swiped[0].includes(`--bp-transform: translate(${-100 - width}px)`) && swiped[1].includes(`--bp-transform: translate(${width - 100}px)`) && swiped.every((css) => css.includes('--bp-opacity: 1')), show(swiped));
+		check('after a button, the new item moves 20px and fades in', button.length === 2 && button[1].includes('--bp-transform: translate(-20px)') && button[1].includes('--bp-opacity: 0'), show(button));
 		await swipe(center, 30, 0);
 		await idle();
 		const short = await state();
@@ -1562,6 +1584,32 @@ const groups = [
 		check('a swipe to the left goes to the next item, to the right to the previous one', left.count === '2 / 3' && right.count === '1 / 3', show([left.count, right.count]));
 		check('a short swipe keeps the item, and the image goes back', short.count === '1 / 3' && near(short.img, right.img), show(short));
 		check('a slanted swipe changes the item along its longer axis', slant.count === '3 / 3', slant.count);
+
+		// A swipe during the change motion: the slides move on from where the image shows, with the offset of the motion.
+		// The motion is paused halfway, so the offset stays the same during the swipe
+		{
+			await swipe(center, -100, 0);
+			const offset = await page.evaluate(async () => {
+				await 0;
+				const slide = t.slide();
+				slide.getAnimations().forEach((animation) => {
+					animation.pause();
+					animation.currentTime = animation.effect.getComputedTiming().duration / 4;
+				});
+				return new DOMMatrix(getComputedStyle(slide).transform).m41;
+			});
+			await swipe(center, -100, 0);
+			const during = await motion();
+			await page.evaluate(() => document.getAnimations().forEach((animation) => animation.play()));
+			await idle();
+			const value = await state();
+			// The start of the old slide, which is under the new one, and of the new one
+			const old = +during.at(-2)?.match(/; transform: translate\((-?[\d.]+)px\)/)?.[1],
+				next = +during.at(-1).match(/--bp-transform: translate\((-?[\d.]+)px\)/)?.[1];
+			check('a swipe during the change motion moves the slides on from where the image shows', offset > 50 && value.count === '3 / 3' && Math.abs(old - (offset - 100)) < 1 && Math.abs(next - old - value.stage.width) < 1, show({ offset, old, next, during }));
+			// The next checks start at the first item
+			await page.evaluate(() => t.open());
+		}
 
 		// A tap zooms, and a swipe of a zoomed image past its edge goes to the next item
 		{
@@ -1591,8 +1639,12 @@ const groups = [
 			await idle();
 			const before = await state();
 			await swipe({ x: 340, y: center.y }, -320, 0);
+			const passed = await motion();
 			await idle();
 			const edge = await state();
+			// The items move as a strip: the old slide starts at the 20px past the edge, and the new one comes in next to it
+			const shift = +passed[0]?.match(/; transform: translate\((-?[\d.]+)px\)/)?.[1];
+			check('after a swipe of a zoomed image past its edge, the new item comes in next to the old one', passed.length === 2 && shift < -20 && shift > -25 && passed[1].includes(`--bp-transform: translate(${shift + edge.stage.width}px)`) && passed.every((css) => css.includes('--bp-opacity: 1')), show(passed));
 			// The same at the left edge
 			await page.evaluate(() => t.open());
 			await page.touchscreen.tap(center.x - 145, center.y);

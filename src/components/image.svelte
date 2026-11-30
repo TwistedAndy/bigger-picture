@@ -94,12 +94,20 @@
 		if (smallScreen && maxX >= 0 && x !== edge) {
 			x = pointerDown ? edge + (x - edge) / 10 : edge;
 			if (Math.abs(x - edge) > 20) {
-				pointerDown = x > edge ? prev() : next();
+				pointerDown = swipe(x - edge);
+				x = edge;
 			}
 		} else {
 			x = edge;
 		}
 		return [x, clamp(y, (activeDimensions[1] * newScale - containerHeight) / 2)];
+	};
+
+	// Change the item after a swipe by x. The offset includes the motion of the slide, so the slides move on from where
+	// the image shows
+	const swipe = (x) => {
+		props.setSwipe(x + new DOMMatrix(getComputedStyle(bpImg.closest('.bp-slide')).transform).m41);
+		(x > 0 ? prev : next)();
 	};
 
 	// Updates zoom level in or out based on amt value
@@ -293,13 +301,12 @@
 			}
 		} else if (hasDragged) {
 			// The image that followed the pointer: more than 90px up or down closes the gallery, and more than 40px to a
-			// side changes the item. The slide of the old item leaves from where the drag ended, as the change removes
-			// this component before it moves the image back. A shorter drag, or one of the only item, goes back
+			// side changes the item. A shorter drag, or one of the only item, goes back
 			const [x, y] = translate;
 			if (Math.abs(y) > 90) {
 				props.close();
 			} else {
-				Math.abs(x) > 40 && (x > 0 ? prev : next)();
+				Math.abs(x) > 40 && swipe(x);
 				translate = [0, 0];
 			}
 		} else if ((e.target !== this || opts.persistent) && !opts.onImageClick?.(props.container, activeItem)) {
