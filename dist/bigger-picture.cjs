@@ -1494,8 +1494,8 @@ function instance$2($$self, $$props, $$invalidate) {
 				clientY: (p1.clientY + p2.clientY) / 2
 			};
 
-			// Scale image
-			changeZoom(((prevDiff || curDiff) - curDiff) / -35, pinchDetails);
+			// Scale the image by the same ratio as the distance, so it follows the fingers
+			changeZoom(prevDiff ? curDiff / prevDiff - 1 : 0, pinchDetails);
 
 			// Cache the distance for the next move event
 			$$invalidate(8, prevDiff = curDiff);
