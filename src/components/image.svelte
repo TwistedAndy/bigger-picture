@@ -35,6 +35,9 @@
 
 	let pointerDown, hasDragged;
 
+	// The item that a drag to a side shows next to the image: the item, its size and the step to it
+	let peek;
+
 	// The pointerdown event and the translate of the image at the start of the drag
 	let dragStart, dragStartTranslate;
 
@@ -195,6 +198,7 @@
 				pinchDetails = null;
 				prevDiff = 0;
 				hasDragged = false;
+				peek = 0;
 				dragPositions.length = 0;
 			}
 			if (zoomed) {
@@ -266,6 +270,11 @@
 		}
 
 		if (hasDragged && !closing) {
+			// A drag to a side shows the item on the side that it opens
+			const step = x < 0 ? 1 : -1;
+			if (!zoomed && hasDragged < 2 && peek?.[2] !== step) {
+				peek = props.peek(step);
+			}
 			// A zoomed image moves in its bounds. Another one follows the pointer on the axis of the drag, the release
 			// changes the item or closes the gallery, see onPointerUp
 			translate = zoomed
@@ -300,13 +309,13 @@
 				translate = boundTranslateValues([translate[0] - (posOne.x - posThree.x) * 5, translate[1] - (posOne.y - posThree.y) * 5]);
 			}
 		} else if (hasDragged) {
-			// The image that followed the pointer: more than 90px up or down closes the gallery, and more than 40px to a
+			// The image that followed the pointer: more than 90px up or down closes the gallery, and more than 60px to a
 			// side changes the item. A shorter drag, or one of the only item, goes back
 			const [x, y] = translate;
 			if (Math.abs(y) > 90) {
 				props.close();
 			} else {
-				Math.abs(x) > 40 && swipe(x);
+				Math.abs(x) > 60 && swipe(x);
 				translate = [0, 0];
 			}
 		} else if ((e.target !== this || opts.persistent) && !opts.onImageClick?.(props.container, activeItem)) {
@@ -367,7 +376,7 @@
 	on:pointerup={onPointerUp}
 	on:pointercancel={onPointerCancel}
 	on:click={onClick}
-	class:bp-close={closing && opts.zoom}
+	class:bp-close={closing && opts.zoom || peek && pointerDown}
 >
 	<div
 		use:onMount
@@ -394,4 +403,20 @@
 			<Loading {activeItem} {loaded} {closing} />
 		{/if}
 	</div>
+	<!-- The item next to the image moves with it during a drag to a side. On release, the new slide starts in its place, -->
+	<!-- or it goes back with the image. Two backgrounds: the preloaded image of an image item, on the thumbnail -->
+	<!-- Not next to a zoomed image, such as after a pinch during the drag. Only the transform changes on each move -->
+	{#if peek && !zoomed}
+		<div
+			class="bp-img bp-peek"
+			class:bp-drag={pointerDown}
+			style:transform="translate3d({translate[0] + peek[2] * containerWidth}px, 0, 0)"
+			style="
+				width:{peek[1][0]}px;
+				height:{peek[1][1]}px;
+				background-image:{[!!peek[0].preload && { thumb: peek[0].attr }, peek[0]].map(getThumbBackground).filter(Boolean)}
+			"
+			on:transitionend={() => (peek = 0)}
+		></div>
+	{/if}
 </div>

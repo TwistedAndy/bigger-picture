@@ -745,10 +745,10 @@
 	let swipe = 0;
 
 	// Set the change motion of the new slide (sign 1) or the old one (-1): a 20px move with a fade, or after a swipe, a
-	// strip that moves on from the swipe offset
+	// strip that moves on from the swipe offset. The two slides of the strip move the same distance, at the same speed
 	const change = (node, className, sign) => {
 		sign *= movement > 0 ? 1 : -1;
-		animate(node, 'bp-nav' + className, `translate(${swipe ? swipe + sign * containerWidth : sign * 20}px)`, swipe ? `--bp-opacity:1;transform:translate(${className ? swipe : 0}px)` : undefined);
+		animate(node, 'bp-nav' + className, `translate(${swipe ? (className ? 0 : swipe) + sign * containerWidth : sign * 20}px)`, swipe ? `--bp-opacity:1;transform:translate(${className ? swipe : 0}px)` : undefined);
 	};
 
 	// Animate the slides, the first one zooms in, the next ones slide in and out
@@ -792,6 +792,11 @@
 		},
 		setZoomed: (value) => (zoomed = value),
 		setSwipe: (value) => (swipe = value),
+		// The item one step from the active one, with its size and the step. None for the only item
+		peek: (step) => {
+			const item = items[getNextPosition(position + step)];
+			return item !== activeItem && [item, calculateDimensions(item), step];
+		},
 		close,
 		opts,
 		prev,

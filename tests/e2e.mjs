@@ -1111,6 +1111,8 @@ const groups = [
 			await page.evaluate(() => t.open());
 			const center = await page.evaluate(() => t.center('.bp-img'));
 			await drag(center, -120, 0);
+			// The slide that leaves does not show the item that the drag showed next to the image
+			const dropped = await page.evaluate(() => [...document.querySelectorAll('.bp-peek')].filter((node) => node.offsetWidth).length);
 			await idle();
 			const left = await state();
 			await drag(center, 120, 0);
@@ -1125,11 +1127,17 @@ const groups = [
 				await wait(16);
 			}
 			const held = await page.evaluate(() => t.img());
+			// The next item moves with the image, one stage width to the right of it
+			const peek = await page.evaluate(() => {
+				const node = t.$('.bp-peek'),
+					rect = node?.getBoundingClientRect();
+				return rect && { center: rect.left + rect.width / 2, width: rect.width, stage: t.stage(), image: getComputedStyle(node).backgroundImage };
+			});
 			await page.mouse.move(center.x - 20, center.y);
 			await wait(16);
 			await page.mouse.up();
 			await idle();
-			const back = await page.evaluate(() => ({ count: t.count(), img: t.img() }));
+			const back = await page.evaluate(() => ({ count: t.count(), img: t.img(), peek: !!t.$('.bp-peek') }));
 			await drag(center, 100, 60);
 			await idle();
 			const slant = await state();
@@ -1146,6 +1154,8 @@ const groups = [
 			check('a drag to the left goes to the next item, to the right to the previous one', left.count === '2 / 6' && right.count === '1 / 6', show([left.count, right.count]));
 			check('the image follows the drag on the axis that the drag starts on', Math.abs(held.left - rest.left + 100) <= 1 && Math.abs(held.top - rest.top) <= 1, show({ rest, held }));
 			check('a short drag to the side keeps the item, and the image goes back', back.count === '1 / 6' && near(back.img, rest), show(back));
+			check('a drag to the side shows the next item one stage width from the image', !!peek && peek.width > 0 && peek.image !== 'none' && Math.abs(peek.center - (peek.stage.left + peek.stage.width * 1.5 - 100)) <= 1, show(peek));
+			check('the item next to the image goes after a short drag and after a change', !back.peek && !dropped, show({ back: back.peek, dropped }));
 			check('a slanted drag changes the item along its longer axis', slant.count === '6 / 6', slant.count);
 			check('a short drag down keeps the gallery, and the image goes back', short.wrap && Math.abs(short.img.top + short.img.height / 2 - center.y) <= 1, show(short));
 			check('a drag down closes the gallery', !down);
@@ -1571,12 +1581,12 @@ const groups = [
 		const right = await state();
 		// After a swipe, the old slide goes on from the offset of the swipe and the new one comes in next to it, with no fade. A button moves them by 20px with a fade
 		const width = left.stage.width;
-		check('after a swipe, the new item comes in next to the old one, with no fade', swiped.length === 2 && swiped[0].includes('transform: translate(-100px)') && swiped[0].includes(`--bp-transform: translate(${-100 - width}px)`) && swiped[1].includes(`--bp-transform: translate(${width - 100}px)`) && swiped.every((css) => css.includes('--bp-opacity: 1')), show(swiped));
+		check('after a swipe, the new item comes in next to the old one, with no fade', swiped.length === 2 && swiped[0].includes('transform: translate(-100px)') && swiped[0].includes(`--bp-transform: translate(${-width}px)`) && swiped[1].includes(`--bp-transform: translate(${width - 100}px)`) && swiped.every((css) => css.includes('--bp-opacity: 1')), show(swiped));
 		check('after a button, the new item moves 20px and fades in', button.length === 2 && button[1].includes('--bp-transform: translate(-20px)') && button[1].includes('--bp-opacity: 0'), show(button));
-		await swipe(center, 30, 0);
+		await swipe(center, 50, 0);
 		await idle();
 		const short = await state();
-		await swipe(center, 60, 50);
+		await swipe(center, 80, 50);
 		await idle();
 		const slant = await state();
 		await swipe(center, -100, 0);

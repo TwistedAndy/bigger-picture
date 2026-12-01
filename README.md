@@ -837,7 +837,7 @@ bp.open({
 | Swipe up or down              | Close, unless `persistent` is set                |
 | Click the backdrop            | Close                                            |
 
-An image follows the finger or the mouse during a swipe, on the axis that the swipe starts on. A swipe of more than 40px to a side changes the item, and one of more than 90px up or down closes the gallery. After a shorter swipe, the image goes back. Items of other types do not take swipes.
+An image follows the finger or the mouse during a swipe, on the axis that the swipe starts on. During a swipe to a side, the previous or the next item shows next to the image and moves with it. An item that is not an image shows as its thumbnail. A swipe of more than 60px to a side changes the item, and one of more than 90px up or down closes the gallery. After a shorter swipe, the image goes back. Items of other types do not take swipes.
 
 The gallery takes the focus when it opens and gives it back to the element that had it on close. A focused button or player keeps its own <kbd>Space</kbd> action. Inline galleries handle the mouse and touch, but leave the keyboard to the page. A vertical swipe on an inline gallery scrolls the page.
 

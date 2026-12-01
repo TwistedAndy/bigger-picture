@@ -10,7 +10,8 @@
 		content: '';
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(180deg, #{rgbo(--color-secondary, 90%)}, #{rgbo(--color-secondary, 97%)});
+		// ends in the solid color of the section below it, with no visible edge
+		background: linear-gradient(180deg, #{rgbo(--color-secondary, 90%)}, var(--color-secondary));
 	}
 
 	.contents {
