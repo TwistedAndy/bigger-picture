@@ -30,8 +30,8 @@
 	-webkit-tap-highlight-color: transparent;
 	background: transparent;
 	// Set here, not on :root, so the gallery gets the offsets of its parent, such as the ones a page sets on the body
-	--bp-offset-top: var(--offset-top, 0px);
-	--bp-offset-bottom: var(--offset-bottom, 0px);
+	--bp-offset-top: var(--height-bar, 0px);
+	--bp-offset-bottom: 0px;
 	box-sizing: border-box;
 	// The gallery takes the focus on open, a ring around the whole screen adds nothing
 	outline: 0;
