@@ -27,6 +27,7 @@ const mutants = [
 	['bigger-picture.svelte', 'Math.min((containerWidth - 2 * gap) / width, (containerHeight - 2 * gap) / height)', 'Math.min((containerWidth - gap) / width, (containerHeight - gap) / height)', 'a wrong fit size'],
 	['bigger-picture.svelte', '* (window.devicePixelRatio || 1)', '', 'the srcset choice ignores the screen density'],
 	['bigger-picture.svelte', 'factor = largest.value / match.value;', 'factor = 1;', 'the zoom stops at the loaded candidate'],
+	['bigger-picture.svelte', "factor *= Math.max(1, item.thumb?.currentSrc === image.src && item.thumb.getAttribute('width') / image.naturalWidth || 0);", '', 'the image has the layout size of its thumbnail in Safari'],
 	['bigger-picture.svelte', '\t\t\tloadImage(items[getNextPosition(position - 1)]);\n', '', 'no preload of the previous image'],
 	['bigger-picture.svelte', "history.pushState({ bp: (historyId = Math.random()) }, '');", '', 'no history entry'],
 	['bigger-picture.svelte', "if (key === 'Escape') {\n\t\t\t!opts.persistent && close();", "if (key === 'Escape') {\n\t\t\tclose();", 'Escape closes a persistent gallery'],

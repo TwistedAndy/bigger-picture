@@ -2086,7 +2086,7 @@ function create_if_block(ctx) {
 	};
 }
 
-// (926:2) {#if !dialog}
+// (928:2) {#if !dialog}
 function create_if_block_8(ctx) {
 	let div;
 
@@ -2106,7 +2106,7 @@ function create_if_block_8(ctx) {
 	};
 }
 
-// (937:125) {#if containerWidth > 0 && containerHeight > 0}
+// (939:125) {#if containerWidth > 0 && containerHeight > 0}
 function create_if_block_5(ctx) {
 	let current_block_type_index;
 	let if_block;
@@ -2177,7 +2177,7 @@ function create_if_block_5(ctx) {
 	};
 }
 
-// (937:443) {:else}
+// (939:443) {:else}
 function create_else_block(ctx) {
 	let div;
 	let raw_value = /*activeItem*/ ctx[8].html + "";
@@ -2203,7 +2203,7 @@ function create_else_block(ctx) {
 	};
 }
 
-// (937:381) 
+// (939:381) 
 function create_if_block_7(ctx) {
 	let media;
 	let current;
@@ -2245,7 +2245,7 @@ function create_if_block_7(ctx) {
 	};
 }
 
-// (937:172) {#if activeItem.type === 'image'}
+// (939:172) {#if activeItem.type === 'image'}
 function create_if_block_6(ctx) {
 	let imageitem;
 	let current;
@@ -2293,7 +2293,7 @@ function create_if_block_6(ctx) {
 	};
 }
 
-// (926:94) {#key activeItem}
+// (928:94) {#key activeItem}
 function create_key_block(ctx) {
 	let div2;
 	let div1;
@@ -2372,7 +2372,7 @@ function create_key_block(ctx) {
 	};
 }
 
-// (937:585) {#if activeItem.caption}
+// (939:585) {#if activeItem.caption}
 function create_if_block_4(ctx) {
 	let div;
 	let raw_value = /*activeItem*/ ctx[8].caption + "";
@@ -2417,7 +2417,7 @@ function create_if_block_4(ctx) {
 	};
 }
 
-// (943:97) {#if activeItem.download}
+// (945:97) {#if activeItem.download}
 function create_if_block_3(ctx) {
 	let a;
 	let a_href_value;
@@ -2456,7 +2456,7 @@ function create_if_block_3(ctx) {
 	};
 }
 
-// (943:546) {#if items.length > 1}
+// (945:546) {#if items.length > 1}
 function create_if_block_2(ctx) {
 	let div;
 	let t0_value = /*position*/ ctx[1] + 1 + "";
@@ -2520,7 +2520,7 @@ function create_if_block_2(ctx) {
 	};
 }
 
-// (953:25) {#if opts.thumbs && items.length > 1}
+// (955:25) {#if opts.thumbs && items.length > 1}
 function create_if_block_1(ctx) {
 	let thumbs;
 	let current;
@@ -2564,7 +2564,7 @@ function create_if_block_1(ctx) {
 	};
 }
 
-// (918:20) <svelte:element   this={tag}   use:containerActions   class:bp-zoomed={zoomed}   class:bp-inline={inline}   class:bp-small={smallScreen}   class:bp-noclose={opts.persistent}   class:bp-closing={closing}  >
+// (920:20) <svelte:element   this={tag}   use:containerActions   class:bp-zoomed={zoomed}   class:bp-inline={inline}   class:bp-small={smallScreen}   class:bp-noclose={opts.persistent}   class:bp-closing={closing}  >
 function create_dynamic_element(ctx) {
 	let svelte_element;
 	let div2;
@@ -3481,6 +3481,9 @@ function instance($$self, $$props, $$invalidate) {
 		return item.preload = image.decode().then(() => {
 			// The size from a thumbnail is only a ratio, and an item without one takes it from the image
 			if ((item.scaled || !item.width || !item.height) && image.naturalWidth) {
+				// Safari can give the layout size of a thumbnail of the same file as the natural size, its width attribute is real
+				factor *= Math.max(1, item.thumb?.currentSrc === image.src && item.thumb.getAttribute('width') / image.naturalWidth || 0);
+
 				item.width = Math.round(image.naturalWidth * factor);
 				item.height = Math.round(image.naturalHeight * factor);
 

@@ -1369,6 +1369,39 @@ const groups = [
 			check("imageSize: 'page' is not smaller than the image on the page", Math.abs(value.page.width - 600) <= 1 && Math.abs(value.page.height - 450) <= 1 && Math.abs(value.natural.width - 400) <= 1, show(value));
 		}
 
+		// Safari can give a smaller natural size for the file that a thumbnail shows, the getters give a tenth of it here
+		{
+			const value = await page.evaluate(async (photo) => {
+				const link = t.$('#root a'),
+					image = t.$('img', link),
+					src = image.src,
+					proto = HTMLImageElement.prototype,
+					names = ['naturalWidth', 'naturalHeight'],
+					getters = names.map((name) => Object.getOwnPropertyDescriptor(proto, name));
+				image.src = link.href;
+				image.width = photo.w;
+				image.height = photo.h;
+				await image.decode();
+				names.forEach((name, index) => Object.defineProperty(proto, name, {
+					configurable: true,
+					get() {
+						const size = getters[index].get.call(this);
+						return this.src === link.href ? size / 10 : size;
+					}
+				}));
+				await t.open({ position: 0 });
+				const result = { visible: t.visible(), fit: t.fit(photo.w, photo.h) };
+				names.forEach((name, index) => Object.defineProperty(proto, name, getters[index]));
+				t.reset();
+				image.removeAttribute('width');
+				image.removeAttribute('height');
+				image.src = src;
+				await image.decode();
+				return result;
+			}, photo);
+			check('a thumbnail of the same file with a width attribute gives the real size of the image', near(value.visible, value.fit), show(value));
+		}
+
 		// The captionPosition option, measured on the first item with a caption
 		{
 			const value = await page.evaluate(async () => {
@@ -1418,17 +1451,17 @@ const groups = [
 			check('a resize of an open gallery fits the item to each new size', result.every((item) => near(item.visible, item.fit)), show(result));
 		}
 
-		// The offsets of the page
+		// The top offset of the page, such as the height of a fixed bar
 		{
 			const value = await page.evaluate(async () => {
-				document.body.style.cssText = '--offset-top: 60px; --offset-bottom: 40px';
+				document.body.style.cssText = '--height-bar: 60px';
 				await t.open();
 				const result = { visible: t.visible(), fit: t.fit(3000, 2000), stage: t.stage() };
 				t.reset();
 				document.body.style.cssText = '';
 				return result;
 			});
-			check('--offset-top and --offset-bottom make the stage smaller, and the item fits it', value.stage.top === 60 && value.stage.bottom === 860 && near(value.visible, value.fit), show(value));
+			check('--height-bar of the page makes the stage smaller, and the item fits it', value.stage.top === 60 && value.stage.bottom === 900 && near(value.visible, value.fit), show(value));
 		}
 
 		// The size of the thumbnail is only a ratio: the item gets the ratio of the image once it loads

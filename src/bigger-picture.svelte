@@ -675,6 +675,8 @@
 
 			// The size from a thumbnail is only a ratio, and an item without one takes it from the image
 			if ((item.scaled || !item.width || !item.height) && image.naturalWidth) {
+				// Safari can give the layout size of a thumbnail of the same file as the natural size, its width attribute is real
+				factor *= Math.max(1, item.thumb?.currentSrc === image.src && item.thumb.getAttribute('width') / image.naturalWidth || 0);
 				item.width = Math.round(image.naturalWidth * factor);
 				item.height = Math.round(image.naturalHeight * factor);
 				// The size is real now, the imageSize limit applies

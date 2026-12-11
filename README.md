@@ -467,6 +467,8 @@ The size of an image relative to its own `width` and `height`:
 
 The image never becomes larger than the [`scale`](#scale) of the gallery. The limit applies only to an image with a known size: the `width` and `height` properties, or the size of the loaded file. Until the file loads, an image with no size takes the ratio of its thumbnail and fills the gallery. Give the size, and the image opens at its own size. An item's own `imageSize` overrides this value.
 
+Safari can report a smaller size for a file that a thumbnail on the page also shows. Give that thumbnail a `width` attribute with the width of the file, and the gallery uses it.
+
 ### captionPosition
 
 `string` · default `'overlay'`
