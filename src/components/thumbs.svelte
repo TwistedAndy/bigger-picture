@@ -149,7 +149,7 @@
 					on:focus={(e) => scrollToButton(e.target)}
 					on:click={() => !hasDragged && setPosition(item.i)}
 				>
-					<img src={item.thumb?.src} alt="" loading="lazy" />
+					<img src={item.thumb?.currentSrc || item.thumb?.src} alt="" loading="lazy" />
 				</button>
 			{/each}
 		</div>

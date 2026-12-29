@@ -30,13 +30,13 @@ Load the minified build and the stylesheet from jsDelivr. The script exposes a g
 ```html
 <link
   rel="stylesheet"
-  href="https://cdn.jsdelivr.net/gh/TwistedAndy/bigger-picture@v1.4.8/dist/bigger-picture.css"
-  integrity="sha384-1tkhMtyp/OpAjRIxbpBJukhjtcT2FEn9I4FVQPrQ53EYFstwVwwlFqrL+ho0qJee"
+  href="https://cdn.jsdelivr.net/gh/TwistedAndy/bigger-picture@v1.4.9/dist/bigger-picture.css"
+  integrity="sha384-IBn9wV9GRS+obAo9NgjcoI8Xdo+4RLTCpxhfjY0MsvZcbfX+6OxCn2J8JTbF3Pey"
   crossorigin="anonymous"
 />
 <script
-  src="https://cdn.jsdelivr.net/gh/TwistedAndy/bigger-picture@v1.4.8/dist/bigger-picture.min.js"
-  integrity="sha384-Gsp/XPfdQ9SZk/v3MudkeOkYy0bIEHwC7pvBfvf/yUCCTJMiFM5SI8+7aInZVxKm"
+  src="https://cdn.jsdelivr.net/gh/TwistedAndy/bigger-picture@v1.4.9/dist/bigger-picture.min.js"
+  integrity="sha384-DoEnIuxCfIzOu6SGVCBmtxJr/WxTEk81ssglu/gw/XVc/2K84TJK2Ns8bm+5OsCH"
   crossorigin="anonymous"
 ></script>
 ```
@@ -909,9 +909,9 @@ The docs page is [`index.html`](index.html), with its scripts and styles in [`de
 
 | File                    | Minified | Gzipped |  Brotli |
 | ----------------------- | -------: | ------: | ------: |
-| `bigger-picture.min.js` |  29.2 KB | 11.9 KB | 10.6 KB |
-| `bigger-picture.css`    |  10.5 KB |  2.7 KB |  2.4 KB |
-| **Total**               |  39.8 KB | 14.5 KB | 13.0 KB |
+| `bigger-picture.min.js` |  30.9 KB | 12.3 KB | 11.0 KB |
+| `bigger-picture.css`    |  10.3 KB |  2.6 KB |  2.3 KB |
+| **Total**               |  41.2 KB | 14.9 KB | 13.4 KB |
 
 Compared with [Fancybox](https://fancyapps.com/fancybox/) 6.1.15 on the same page: 9 thumbnails with their natural aspect ratio that open a gallery with thumbnails, a zoom from the thumbnail and back, default options. Measured in headless Chrome with phone emulation (390×844 at 3×) and the CPU slowed 4×, over 10 runs.
 

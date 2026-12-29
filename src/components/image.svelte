@@ -270,10 +270,9 @@
 		}
 
 		if (hasDragged && !closing) {
-			// A drag to a side shows the item on the side that it opens
-			const step = x < 0 ? 1 : -1;
-			if (!zoomed && hasDragged < 2 && peek?.[2] !== step) {
-				peek = props.peek(step);
+			// A drag to a side shows the item on the side that it opens. On each move, as its image can load during the drag
+			if (!zoomed && hasDragged < 2) {
+				peek = props.peek(x < 0 ? 1 : -1);
 			}
 			// A zoomed image moves in its bounds. Another one follows the pointer on the axis of the drag, the release
 			// changes the item or closes the gallery, see onPointerUp

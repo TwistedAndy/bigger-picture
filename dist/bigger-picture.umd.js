@@ -508,7 +508,7 @@
 			c() {
 				button = element("button");
 				img = element("img");
-				if (!src_url_equal(img.src, img_src_value = /*item*/ ctx[23].thumb?.src)) attr(img, "src", img_src_value);
+				if (!src_url_equal(img.src, img_src_value = /*item*/ ctx[23].thumb?.currentSrc || /*item*/ ctx[23].thumb?.src)) attr(img, "src", img_src_value);
 				attr(img, "alt", "");
 				attr(img, "loading", "lazy");
 				attr(button, "type", "button");
@@ -534,7 +534,7 @@
 			p(new_ctx, dirty) {
 				ctx = new_ctx;
 
-				if (dirty & /*items*/ 1 && !src_url_equal(img.src, img_src_value = /*item*/ ctx[23].thumb?.src)) {
+				if (dirty & /*items*/ 1 && !src_url_equal(img.src, img_src_value = /*item*/ ctx[23].thumb?.currentSrc || /*item*/ ctx[23].thumb?.src)) {
 					attr(img, "src", img_src_value);
 				}
 
@@ -853,8 +853,8 @@
 	const positions = {};
 
 	// Quoted, a URL with parentheses, such as "photo (1).jpg", is invalid in a bare url(). Escaped, a quote in a data URL, such
-	// as of an SVG, doesn't end the string
-	const getThumbBackground = (activeItem) => activeItem.thumb ? `url("${CSS.escape(activeItem.thumb.src)}")` : null;
+	// as of an SVG, doesn't end the string. The page loaded the file that the browser picked from a srcset, not always the src
+	const getThumbBackground = ({ thumb }) => thumb ? `url("${CSS.escape(thumb.currentSrc || thumb.src)}")` : null;
 
 	// The upper modal gallery, the last one on the page
 	const getUpperGallery = () => [...document.querySelectorAll('.bp-wrap:not(.bp-inline)')].pop();
@@ -1073,7 +1073,7 @@
 		};
 	}
 
-	// (392:10) {#if showLoader}
+	// (391:10) {#if showLoader}
 	function create_if_block_1$1(ctx) {
 		let loading;
 		let current;
@@ -1115,7 +1115,7 @@
 		};
 	}
 
-	// (392:428) {#if peek && !zoomed}
+	// (391:428) {#if peek && !zoomed}
 	function create_if_block$1(ctx) {
 		let div;
 		let style_transform = `translate3d(${/*translate*/ ctx[14][0] + /*peek*/ ctx[12][2] * /*containerWidth*/ ctx[1]}px, 0, 0)`;
@@ -1624,11 +1624,9 @@
 			}
 
 			if (hasDragged && !closing) {
-				// A drag to a side shows the item on the side that it opens
-				const step = x < 0 ? 1 : -1;
-
-				if (!zoomed && hasDragged < 2 && peek?.[2] !== step) {
-					$$invalidate(12, peek = props.peek(step));
+				// A drag to a side shows the item on the side that it opens. On each move, as its image can load during the drag
+				if (!zoomed && hasDragged < 2) {
+					$$invalidate(12, peek = props.peek(x < 0 ? 1 : -1));
 				}
 
 				// A zoomed image moves in its bounds. Another one follows the pointer on the axis of the drag, the release
@@ -2091,7 +2089,7 @@
 		};
 	}
 
-	// (928:2) {#if !dialog}
+	// (935:2) {#if !dialog}
 	function create_if_block_8(ctx) {
 		let div;
 
@@ -2111,7 +2109,7 @@
 		};
 	}
 
-	// (939:125) {#if containerWidth > 0 && containerHeight > 0}
+	// (946:125) {#if containerWidth > 0 && containerHeight > 0}
 	function create_if_block_5(ctx) {
 		let current_block_type_index;
 		let if_block;
@@ -2182,7 +2180,7 @@
 		};
 	}
 
-	// (939:443) {:else}
+	// (946:443) {:else}
 	function create_else_block(ctx) {
 		let div;
 		let raw_value = /*activeItem*/ ctx[8].html + "";
@@ -2208,7 +2206,7 @@
 		};
 	}
 
-	// (939:381) 
+	// (946:381) 
 	function create_if_block_7(ctx) {
 		let media;
 		let current;
@@ -2250,7 +2248,7 @@
 		};
 	}
 
-	// (939:172) {#if activeItem.type === 'image'}
+	// (946:172) {#if activeItem.type === 'image'}
 	function create_if_block_6(ctx) {
 		let imageitem;
 		let current;
@@ -2298,7 +2296,7 @@
 		};
 	}
 
-	// (928:94) {#key activeItem}
+	// (935:94) {#key activeItem}
 	function create_key_block(ctx) {
 		let div2;
 		let div1;
@@ -2377,7 +2375,7 @@
 		};
 	}
 
-	// (939:585) {#if activeItem.caption}
+	// (946:585) {#if activeItem.caption}
 	function create_if_block_4(ctx) {
 		let div;
 		let raw_value = /*activeItem*/ ctx[8].caption + "";
@@ -2422,7 +2420,7 @@
 		};
 	}
 
-	// (945:97) {#if activeItem.download}
+	// (952:97) {#if activeItem.download}
 	function create_if_block_3(ctx) {
 		let a;
 		let a_href_value;
@@ -2461,7 +2459,7 @@
 		};
 	}
 
-	// (945:546) {#if items.length > 1}
+	// (952:546) {#if items.length > 1}
 	function create_if_block_2(ctx) {
 		let div;
 		let t0_value = /*position*/ ctx[1] + 1 + "";
@@ -2525,7 +2523,7 @@
 		};
 	}
 
-	// (955:25) {#if opts.thumbs && items.length > 1}
+	// (962:25) {#if opts.thumbs && items.length > 1}
 	function create_if_block_1(ctx) {
 		let thumbs;
 		let current;
@@ -2569,7 +2567,7 @@
 		};
 	}
 
-	// (920:20) <svelte:element   this={tag}   use:containerActions   class:bp-zoomed={zoomed}   class:bp-inline={inline}   class:bp-small={smallScreen}   class:bp-noclose={opts.persistent}   class:bp-closing={closing}  >
+	// (927:20) <svelte:element   this={tag}   use:containerActions   class:bp-zoomed={zoomed}   class:bp-inline={inline}   class:bp-small={smallScreen}   class:bp-noclose={opts.persistent}   class:bp-closing={closing}  >
 	function create_dynamic_element(ctx) {
 		let svelte_element;
 		let div2;
@@ -3220,8 +3218,8 @@
 		const decodeSrcset = link => (/\s/).test(link) ? link : link.replace(/%20/g, ' ');
 
 		// The candidates of a srcset, also with no space after a comma, and with a density such as 1.5x. A comma inside a URL
-		// stays in it
-		const parseSrcset = srcset => Array.from(srcset.matchAll(/(?:^|,)\s*(\S+)\s+(\d*\.?\d+)([wx])/g), ([,url, value, type]) => ({ url, value: +value, type }));
+		// stays in it. A size ends its candidate, so a file name such as "court 4x4.jpg" is not a srcset
+		const parseSrcset = srcset => Array.from(srcset.matchAll(/(?:^|,)\s*(\S+)\s+(\d*\.?\d+)([wx])(?=\s*(?:,|$))/g), ([,url, value, type]) => ({ url, value: +value, type }));
 
 		// Parse the link and detect the content type
 		const parseLink = (link, item) => {
@@ -3386,17 +3384,16 @@
 		const setDimensions = (item, thumb) => {
 			// A thumbnail that is not loaded yet, such as a lazy one, has no size
 			if ((!item.width || !item.height) && thumb.naturalWidth) {
-				const dimensions = calculateDimensions({
+				[item.width, item.height] = calculateDimensions({
 					width: thumb.naturalWidth,
 					height: thumb.naturalHeight
 				});
 
-				[item.width, item.height] = dimensions;
 				item.scaled = 1;
 
 				// The thumbnails of the other items load too, only the shown item changes the size on the screen
 				if (item === activeItem) {
-					$$invalidate(15, activeDimensions = dimensions);
+					fitItem();
 				}
 			}
 		};
@@ -3444,6 +3441,16 @@
 
 			// Round number so we don't use a float as the sizes attribute
 			return [Math.round(width * ratio), Math.round(height * ratio)];
+		};
+
+		// Fit the active item again, after its size or the stage changes. The motion of the open or the close goes on with the
+		// new scale, as the same classes do not start it again. A slide after a change of the item has another motion
+		const fitItem = () => {
+			$$invalidate(15, activeDimensions = calculateDimensions(activeItem));
+
+			if (slide?.getAnimations().length && !slide.matches('.bp-nav')) {
+				zoom(slide, closing ? 'bp-out' : '');
+			}
 		};
 
 		// Preloads images for previous and next items in gallery
@@ -3496,7 +3503,7 @@
 					item.scaled = 0;
 
 					if (item === activeItem) {
-						$$invalidate(15, activeDimensions = calculateDimensions(item));
+						fitItem();
 					}
 				}
 			}).catch(() => {
@@ -3750,7 +3757,7 @@
 						// A zoomed gallery has no gap, the item keeps the one it fits in once zoomed out
 						zoomed || readGap();
 
-						$$invalidate(15, activeDimensions = calculateDimensions(activeItem));
+						fitItem();
 					}
 
 					opts.onResize?.(container, activeItem);

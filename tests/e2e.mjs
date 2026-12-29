@@ -507,6 +507,76 @@ const groups = [
 			check('open: the first frame of a thumbnail with a padding and a border is its content box', near(value.start, value.content, 1.5), show(value));
 		}
 
+		// The image is smaller than the stage and loads after the motion starts: the motion goes on from or to the thumbnail
+		{
+			const value = await page.evaluate(async (specs) => {
+				await t.grid([{ tag: 'late', w: 400, h: 300, delay: 100, fit: 'cover' }, { tag: 'late', w: 400, h: 300, delay: 300, fit: 'cover' }]);
+				const read = async (index, fraction) => {
+					t.seek(fraction);
+					const before = t.slide().getAnimations()[0];
+					for (const end = performance.now() + 2000; performance.now() < end && t.$('.bp-img', t.slide()).offsetWidth !== 400; ) {
+						await t.frame();
+					}
+					return { visible: t.visible(), thumb: t.thumb(index), same: before === t.slide().getAnimations()[0] };
+				};
+				await t.open({ position: 0 }, {}, false);
+				const open = await read(0, 0);
+				await t.open({ position: 1 }, {}, false);
+				window.bp.close();
+				const close = await read(1, 0.9999);
+				// A change of the item before its image loads
+				await t.grid([{ tag: 'change', w: 400, h: 300, delay: 300 }, { tag: 'change', w: 400, h: 300, delay: 300 }]);
+				await t.open({}, {}, false);
+				window.bp.next();
+				await t.wait(0);
+				const change = await read(1, 0);
+				t.reset();
+				await t.grid(specs);
+				return { open, close, change };
+			}, specs);
+			check('a small image that loads during the open: the motion starts from the thumbnail', near(value.open.visible, value.open.thumb, 1.5) && value.open.same, show(value.open));
+			check('a small image that loads during the close: the motion ends at the thumbnail', near(value.close.visible, value.close.thumb, 1.5) && value.close.same, show(value.close));
+			check('a small image that loads during a change of the item: the motion of the change goes on', value.change.same && value.change.visible.width === 400, show(value.change));
+		}
+
+		// A thumbnail URL gives a video its size after the motion starts: the motion goes on from or to the link
+		for (const phase of ['open', 'close']) {
+			const value = await page.evaluate(async (phase) => {
+				t.make();
+				const link = t.$('#box');
+				window.bp.open({ items: [{ element: link, thumb: t.image('late-' + phase, 300, 300, 100), sources: [{ src: '/tone.wav', type: 'video/mp4' }] }] });
+				await t.wait(0);
+				phase === 'close' && window.bp.close();
+				t.seek(phase === 'open' ? 0 : 0.9999);
+				const video = t.$('.bp-video');
+				for (const end = performance.now() + 2000; performance.now() < end && video.offsetWidth !== video.offsetHeight; ) {
+					await t.frame();
+				}
+				const result = { visible: t.visible(), link: link.getBoundingClientRect().toJSON(), square: video.offsetWidth === video.offsetHeight };
+				t.reset();
+				return result;
+			}, phase);
+			check('a video that gets its size during the ' + phase + ': the motion fits the link', value.square && near(value.visible, value.link, 1.5), show(value));
+		}
+
+		// A resize during the motion, such as a turn of the phone: the motion goes on from or to the thumbnail
+		for (const phase of ['open', 'close']) {
+			await page.evaluate(async (phase) => {
+				await t.open({}, {}, phase === 'close');
+				phase === 'close' && window.bp.close();
+				t.seek(phase === 'open' ? 0 : 0.9999);
+			}, phase);
+			await page.setViewport({ width: 900, height: 1200 });
+			const value = await page.evaluate(async () => {
+				await t.wait(100);
+				const result = { visible: t.visible(), thumb: t.thumb(0), stage: t.stage().width };
+				t.reset();
+				return result;
+			});
+			await page.setViewport({ width: 1200, height: 900 });
+			check('a resize during the ' + phase + ': the motion fits the thumbnail', value.stage < 1000 && near(value.visible, value.thumb, 1.5), show(value));
+		}
+
 		// The last frame of the close motion is the thumbnail, also on a scrolled page
 		for (const scroll of [0, 120]) {
 			const value = await page.evaluate(async (scroll) => {
@@ -2562,6 +2632,55 @@ const groups = [
 			await cdp.detach();
 			check('a pinch scales the image with no transition', value.drag && !value.transitions, show(value));
 			check('a cancelled pinch ends the drag state', !cancelled, show({ cancelled }));
+		}
+
+		// A thumbnail with a srcset: the gallery shows the file that the page loaded, and does not load the src
+		{
+			const value = await page.evaluate(async () => {
+				await t.grid([{ tag: 'picked', w: 3000, h: 2000, delay: 300 }, { tag: 'picked', w: 3000, h: 2000 }]);
+				for (const image of t.$$('#root img')) {
+					image.srcset = '/img/picked/300x200.png 1x';
+					image.src = '/img/picked/src/600x400.png';
+					await image.decode();
+				}
+				await t.open({ thumbs: true }, {}, false);
+				const background = t.$('.bp-img').style.backgroundImage;
+				await t.idle();
+				return { background, strip: t.$$('.bp-thumbs img').map((image) => image.getAttribute('src')) };
+			});
+			check('a thumbnail with a srcset: the gallery uses the file that the page loaded', /300x200/.test(value.background) && value.strip.every((src) => /300x200/.test(src)) && requests('/picked/src/') === 0, show({ ...value, loads: requests('/picked/src/') }));
+		}
+
+		// A file name with a space and a size is not a srcset
+		{
+			const value = await page.evaluate(async () => {
+				t.make();
+				window.bp.open({ items: [{ link: '/img/court%204x4/2x/400x300.png' }], download: true });
+				await t.idle();
+				return { width: t.$('.bp-img img').naturalWidth, download: t.$('.bp-dl').getAttribute('href') };
+			});
+			check('a file name with a space and a size loads as one image', value.width === 400 && value.download === '/img/court%204x4/2x/400x300.png', show(value));
+		}
+
+		// The preview of the next item takes the size of its image, which loads during the drag
+		{
+			await page.evaluate(async () => {
+				await t.grid([{ tag: 'preview', w: 3000, h: 2000 }, { tag: 'preview', w: 400, h: 300, delay: 700 }, { tag: 'preview', w: 3000, h: 2000 }]);
+				await t.open();
+			});
+			const { x, y } = await page.evaluate(() => t.center('.bp-img')),
+				width = () => page.evaluate(() => t.$('.bp-peek')?.offsetWidth);
+			await page.mouse.move(x, y);
+			await page.mouse.down();
+			await page.mouse.move(x - 30, y);
+			await page.mouse.move(x - 80, y);
+			const before = await width();
+			await wait(1000);
+			await page.mouse.move(x - 90, y);
+			const after = await width();
+			await page.mouse.up();
+			await idle();
+			check('an image that loads during a drag: the preview takes its size', before > 1000 && after === 400, show({ before, after }));
 		}
 	}],
 ];

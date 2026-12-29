@@ -3,8 +3,8 @@
 export const positions = {};
 
 // Quoted, a URL with parentheses, such as "photo (1).jpg", is invalid in a bare url(). Escaped, a quote in a data URL, such
-// as of an SVG, doesn't end the string
-export const getThumbBackground = (activeItem) => activeItem.thumb ? `url("${CSS.escape(activeItem.thumb.src)}")` : null;
+// as of an SVG, doesn't end the string. The page loaded the file that the browser picked from a srcset, not always the src
+export const getThumbBackground = ({ thumb }) => thumb ? `url("${CSS.escape(thumb.currentSrc || thumb.src)}")` : null;
 
 // The upper modal gallery, the last one on the page
 export const getUpperGallery = () => [...document.querySelectorAll('.bp-wrap:not(.bp-inline)')].pop();

@@ -236,14 +236,8 @@
 }
 
 .bp-ruler {
-	display: block;
 	position: absolute;
-	top: 0;
-	right: 0;
-	bottom: 0;
-	left: 0;
-	width: 100%;
-	height: 100%;
+	inset: 0;
 	z-index: -10;
 }
 
@@ -481,13 +475,9 @@
 	border: 10px solid rgba(#ffffff, 0.2);
 	border-left-color: rgba(#ffffff, 0.9);
 	animation: bp-o 1s infinite linear;
-
-	&, &:after {
-		width: 90px;
-		height: 90px;
-		border-radius: 50%;
-	}
-
+	width: 90px;
+	height: 90px;
+	border-radius: 50%;
 }
 
 .bp-caption {
@@ -667,8 +657,7 @@
 		}
 	}
 
-	.bp-o,
-	.bp-o:after {
+	.bp-o {
 		width: 60px;
 		height: 60px;
 		border-width: 6px;

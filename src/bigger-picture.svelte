@@ -397,8 +397,8 @@
 	const decodeSrcset = (link) => (/\s/.test(link) ? link : link.replace(/%20/g, ' '));
 
 	// The candidates of a srcset, also with no space after a comma, and with a density such as 1.5x. A comma inside a URL
-	// stays in it
-	const parseSrcset = (srcset) => Array.from(srcset.matchAll(/(?:^|,)\s*(\S+)\s+(\d*\.?\d+)([wx])/g), ([, url, value, type]) => ({
+	// stays in it. A size ends its candidate, so a file name such as "court 4x4.jpg" is not a srcset
+	const parseSrcset = (srcset) => Array.from(srcset.matchAll(/(?:^|,)\s*(\S+)\s+(\d*\.?\d+)([wx])(?=\s*(?:,|$))/g), ([, url, value, type]) => ({
 		url,
 		value: +value,
 		type
@@ -574,14 +574,12 @@
 		// A thumbnail that is not loaded yet, such as a lazy one, has no size
 		if ((!item.width || !item.height) && thumb.naturalWidth) {
 
-			const dimensions = calculateDimensions({ width: thumb.naturalWidth, height: thumb.naturalHeight });
-
-			[item.width, item.height] = dimensions;
+			[item.width, item.height] = calculateDimensions({ width: thumb.naturalWidth, height: thumb.naturalHeight });
 			item.scaled = 1;
 
 			// The thumbnails of the other items load too, only the shown item changes the size on the screen
 			if (item === activeItem) {
-				activeDimensions = dimensions;
+				fitItem();
 			}
 
 		}
@@ -626,6 +624,15 @@
 
 		// Round number so we don't use a float as the sizes attribute
 		return [Math.round(width * ratio), Math.round(height * ratio)];
+	};
+
+	// Fit the active item again, after its size or the stage changes. The motion of the open or the close goes on with the
+	// new scale, as the same classes do not start it again. A slide after a change of the item has another motion
+	const fitItem = () => {
+		activeDimensions = calculateDimensions(activeItem);
+		if (slide?.getAnimations().length && !slide.matches('.bp-nav')) {
+			zoom(slide, closing ? 'bp-out' : '');
+		}
 	};
 
 	// Preloads images for previous and next items in gallery
@@ -682,7 +689,7 @@
 				// The size is real now, the imageSize limit applies
 				item.scaled = 0;
 				if (item === activeItem) {
-					activeDimensions = calculateDimensions(item);
+					fitItem();
 				}
 			}
 
@@ -904,7 +911,7 @@
 				containerHeight = height;
 				// A zoomed gallery has no gap, the item keeps the one it fits in once zoomed out
 				zoomed || readGap();
-				activeDimensions = calculateDimensions(activeItem);
+				fitItem();
 			}
 
 			opts.onResize?.(container, activeItem);
